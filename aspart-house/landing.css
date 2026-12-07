@@ -486,3 +486,45 @@ body[data-workspace="account"]:not([data-app],[data-admin]) :is(.profile-save-ro
   .coach-site-nav > a:not(.button):hover { background: rgb(127 127 127 / 18%); }
   .coach-landing-faq summary:hover { text-decoration: underline; }
 }
+
+body[data-app="coach"]:has(.coach-landing) {
+  --trainer-paper: #f5f3ea;
+  --trainer-ink: #172e26;
+  --trainer-muted: #4b6055;
+  --trainer-line: #bdcbc0;
+  --trainer-card: #fffdf8;
+  --trainer-action: #205443;
+  --trainer-action-hover: #163f32;
+  --trainer-action-ink: #fffdf8;
+  --trainer-soft: #e2eee5;
+}
+:root[data-landing-theme="dark"] body[data-app="coach"]:has(.coach-landing) {
+  --trainer-paper: #15271f;
+  --trainer-ink: #f5f3ea;
+  --trainer-muted: #c6d6ca;
+  --trainer-line: #4a6558;
+  --trainer-card: #20372c;
+  --trainer-action: #aed5ba;
+  --trainer-action-hover: #c6e6d0;
+  --trainer-action-ink: #15271f;
+  --trainer-soft: #304a3c;
+}
+body[data-app="coach"] .coach-landing :is(.coach-landing-hero,.coach-landing-start) {
+  background: var(--trainer-card);
+  color: var(--trainer-ink);
+}
+body[data-app="coach"] .coach-landing-copy h1 em { color: var(--trainer-action); }
+body[data-app="coach"] :is(.coach-site-nav,.coach-landing) .button {
+  background: var(--trainer-soft);
+  border-color: var(--trainer-line);
+  color: var(--trainer-ink);
+}
+body[data-app="coach"] :is(.coach-site-nav,.coach-landing) .button.primary {
+  background: var(--trainer-action);
+  border-color: var(--trainer-action);
+  color: var(--trainer-action-ink);
+}
+body[data-app="coach"] :is(.coach-site-nav,.coach-landing) .button.primary:hover {
+  background: var(--trainer-action-hover);
+  filter: none;
+}
