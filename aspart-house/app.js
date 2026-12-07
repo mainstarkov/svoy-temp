@@ -1,4 +1,4 @@
-const adminSite = location.hostname.startsWith('a.a.a.');
+const adminSite = location.hostname==='admin.svtp.duckdns.org';
 const coachApp = document.body.dataset.app==='coach';
 const accountWorkspace = document.body.dataset.workspace==='account';
 const workspaceUrl = '/account';
