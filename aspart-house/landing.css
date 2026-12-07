@@ -623,10 +623,16 @@ body[data-app="coach"] :is(.coach-site-nav,.coach-landing) .button.primary:hover
 }
 
 .coach-public-page .coach-section-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 12px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  width: min(100%, 550px);
+  margin-inline: auto;
   margin-bottom: calc(-1 * clamp(12px, 2.5vw, 36px));
+  padding: 5px;
+  border: 1px solid var(--trainer-line);
+  border-radius: 18px;
+  background: var(--trainer-card);
 }
 .coach-public-page :is(.coach-section-nav,.coach-public-footer) a {
   display: inline-flex;
@@ -636,7 +642,25 @@ body[data-app="coach"] :is(.coach-site-nav,.coach-landing) .button.primary:hover
   font-weight: 750;
   text-underline-offset: 4px;
 }
-.coach-public-page .coach-section-nav a { padding-inline: 8px; }
+.coach-public-page .coach-section-nav a {
+  justify-content: center;
+  padding: 6px;
+  border-radius: 12px;
+  font-size: clamp(.8rem, 2.4vw, .95rem);
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+}
+.coach-public-page .coach-section-nav a:is(:hover,:focus-visible),
+.coach-public-page:has(#coach-landing-steps:target) a[href="#coach-landing-steps"],
+.coach-public-page:has(#coach-landing-tools:target) a[href="#coach-landing-tools"],
+.coach-public-page:has(#coach-landing-faq:target) a[href="#coach-landing-faq"] {
+  background: var(--trainer-soft);
+}
+.coach-public-page .coach-section-nav a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
 .coach-public-page .coach-landing [id] { scroll-margin-block-start: 24px; }
 .coach-public-page .coach-landing-bottom {
   grid-template-columns: minmax(0, 1fr);
@@ -660,7 +684,6 @@ body[data-app="coach"] :is(.coach-site-nav,.coach-landing) .button.primary:hover
     animation-timing-function: cubic-bezier(.22, .61, .36, 1);
   }
   .coach-section-nav a {
-    border-radius: 10px;
     transition: background-color 220ms ease, transform 240ms cubic-bezier(.2, 0, 0, 1);
   }
   .coach-section-nav a:active {
