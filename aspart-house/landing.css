@@ -274,8 +274,8 @@ body:not([data-workspace="account"]):has(.svoy-public-main) > header #nav > .but
 .svoy-public-main .footer-brand { font-weight: 800; }
 @media (max-width: 480px) {
   body:not([data-workspace="account"]):has(.svoy-public-main) > header > div {
-    grid-template-columns: minmax(0,1fr) 36px auto;
-    gap: 4px;
+    grid-template-columns: minmax(0,1fr) auto auto;
+    gap: 8px;
   }
   body:not([data-workspace="account"]):has(.svoy-public-main) > header #landing-theme { font-size: 1.15rem; }
   body:not([data-workspace="account"]):has(.svoy-public-main) > header > div > a { gap: 5px; }
@@ -779,4 +779,13 @@ body[data-app="coach"] :is(.coach-site-nav,.coach-landing) .button.primary:hover
     transition: background-color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
   }
   .svoy-public-main :is(.athlete-section-nav a,.btn):active { transform: scale(.985); }
+}
+
+@media (max-width: 360px) {
+  body:not([data-workspace="account"]):has(.svoy-public-main) > header > div {
+    grid-template-columns: minmax(0,1fr) auto;
+  }
+  body:not([data-workspace="account"]):has(.svoy-public-main) > header #nav {
+    grid-column: 1 / -1;
+  }
 }
