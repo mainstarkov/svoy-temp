@@ -545,3 +545,135 @@ body[data-app="coach"] :is(.coach-site-nav,.coach-landing) .button.primary:hover
   .coach-site-nav { grid-template-columns: 48px auto minmax(0,1fr); }
   .coach-site-nav > a { padding-inline: 10px; }
 }
+
+.coach-public-page > main {
+  padding-inline: clamp(12px, 4vw, 36px);
+}
+.coach-public-page .coach-landing {
+  gap: clamp(28px, 5vw, 64px);
+}
+.coach-public-page main .coach-landing-hero {
+  padding: 0;
+  gap: 0;
+  border-radius: 24px;
+}
+.coach-public-page main .coach-landing-hero > img {
+  height: 100%;
+  aspect-ratio: auto;
+}
+.coach-public-page .coach-landing-copy {
+  padding: clamp(24px, 5vw, 64px);
+}
+.coach-public-page .coach-landing-steps {
+  gap: 12px;
+}
+.coach-public-page .coach-landing-steps li {
+  padding: clamp(16px, 2.5vw, 24px);
+  border: 1px solid var(--trainer-line);
+  border-radius: 16px;
+  background: var(--trainer-card);
+}
+.coach-public-page .coach-landing-steps li::before { content: none; }
+.coach-public-page .coach-landing-faq {
+  padding: clamp(16px, 4vw, 32px);
+  border: 1px solid var(--trainer-line);
+  border-radius: 20px;
+  background: var(--trainer-card);
+}
+@media (max-width: 720px) {
+  .coach-public-page main .coach-landing-hero > img {
+    grid-row: auto;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+  }
+  .coach-public-page .coach-landing-steps { grid-template-columns: minmax(0, 1fr); }
+}
+
+.coach-public-page .coach-landing-hero {
+  box-shadow: 0 14px 42px rgb(18 53 39 / 9%);
+}
+.coach-public-page .coach-landing-copy {
+  background: radial-gradient(ellipse at top left, var(--trainer-soft), transparent 75%), var(--trainer-card);
+}
+.coach-public-page .coach-landing-copy h1 {
+  font-size: clamp(2rem, 4.6vw, 4rem);
+  line-height: 1.08;
+}
+.coach-public-page .coach-landing-start {
+  background: var(--trainer-soft);
+}
+.coach-public-page :is(.coach-landing, .coach-site-nav) .button {
+  border-radius: 999px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .coach-public-page :is(.button, .coach-site-theme) {
+    transition: background-color 180ms ease, border-color 180ms ease,
+      box-shadow 220ms cubic-bezier(.2, 0, 0, 1), transform 160ms cubic-bezier(.2, 0, 0, 1);
+  }
+  .coach-public-page :is(.button, .coach-site-theme):active { transform: scale(.97); }
+}
+@media (hover: hover) {
+  .coach-public-page .button:hover { box-shadow: 0 4px 14px rgb(18 53 39 / 16%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coach-public-page :is(.button, .coach-site-theme, .coach-landing-faq summary)::after,
+  .coach-public-page :is(.button, .coach-site-theme) { transition: none; }
+  .coach-public-page :is(.button, .coach-site-theme):active { transform: none; }
+}
+
+.coach-public-page .coach-section-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-bottom: calc(-1 * clamp(12px, 2.5vw, 36px));
+}
+.coach-public-page :is(.coach-section-nav,.coach-public-footer) a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--trainer-action);
+  font-weight: 750;
+  text-underline-offset: 4px;
+}
+.coach-public-page .coach-section-nav a { padding-inline: 8px; }
+.coach-public-page .coach-landing [id] { scroll-margin-block-start: 24px; }
+.coach-booking-example {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: clamp(16px,4vw,28px);
+  border: 1px solid var(--trainer-line);
+  border-radius: 24px;
+  background: var(--trainer-soft);
+}
+.coach-booking-example figcaption {
+  font-size: .875rem;
+  color: var(--trainer-muted);
+  font-weight: 700;
+}
+.coach-booking-example > div {
+  display: grid;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--trainer-card);
+  overflow-wrap: anywhere;
+}
+.coach-booking-example .coach-example-response {
+  justify-self: end;
+  background: var(--trainer-action);
+  color: var(--trainer-action-ink);
+}
+.coach-public-footer {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding: 12px clamp(12px, 4vw, 36px);
+  border-top: 1px solid var(--trainer-line);
+}
