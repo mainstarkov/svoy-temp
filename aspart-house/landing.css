@@ -406,3 +406,39 @@ body[data-workspace="account"]:not([data-app],[data-admin]) :is(.profile-save-ro
   }
   body[data-workspace="account"]:not([data-app],[data-admin]) .workspace-dock a {min-height:48px}
 }
+
+/* Public coach landing navigation */
+.coach-site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.coach-site-brand {
+  color: inherit;
+  font-size: 1.15rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+.coach-site-nav {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.coach-site-nav > a:not(.button) {
+  color: inherit;
+  text-decoration: none;
+  font-weight: 650;
+}
+@media (max-width: 520px) {
+  .coach-site-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .coach-site-nav {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
