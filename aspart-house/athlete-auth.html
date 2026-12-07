@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Свой темп · Вход и регистрация</title>
+<link rel="stylesheet" href="/athlete-auth.css">
+<script defer src="/athlete-auth.js"></script>
+</head>
+<body>
+<header><a href="/"><img src="/app-icon-192.png" width="40" height="40" alt="">Свой темп</a></header>
+<main>
+  <section aria-labelledby="auth-title">
+    <a class="back" href="/">← На главную</a>
+    <h1 id="auth-title">Вход для спортсменов</h1>
+    <p id="description">Подтверди почту, чтобы войти в кабинет.</p>
+    <form id="identity">
+      <fieldset id="profile" hidden disabled>
+        <label>Имя<input name="firstName" autocomplete="given-name" required></label>
+        <label>Фамилия<input name="lastName" autocomplete="family-name" required></label>
+        <label>Имя пользователя<input name="username" autocomplete="username" autocapitalize="none" pattern="[A-Za-z][A-Za-z0-9_]{2,31}" aria-describedby="username-hint" required></label>
+        <small id="username-hint">От 3 до 32 символов. Начни с латинской буквы. Можно использовать цифры и нижнее подчёркивание.</small>
+      </fieldset>
+      <label>Электронная почта<input name="email" type="email" autocomplete="email" required></label>
+      <button class="primary" type="submit">Продолжить</button>
+    </form>
+    <form id="verification" hidden>
+      <img id="captcha" alt="Код проверки" hidden>
+      <label id="code-label"><span>Код</span><input name="code" required></label>
+      <button class="primary" type="submit">Подтвердить</button>
+      <button id="renew" type="button">Обновить картинку</button>
+      <button id="edit" type="button">Изменить почту</button>
+    </form>
+    <p id="notice" role="status" hidden></p>
+    <a id="switch-mode" class="switch" href="#registration">Нет аккаунта? Зарегистрироваться</a>
+  </section>
+</main>
+</body>
+</html>

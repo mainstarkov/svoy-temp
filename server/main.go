@@ -435,6 +435,7 @@ func (a *App) proxyAccount(c *Request) {
 }
 
 var assetTypes = map[string]string{
+	"athlete-auth.js": "text/javascript", "athlete-auth.css": "text/css",
 	"download/app.apk":            "application/vnd.android.package-archive",
 	"coach-landing-theme.js":      "text/javascript",
 	"coach-landing.html":          "text/html; charset=utf-8",
@@ -526,6 +527,11 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write(bytes.Replace(html, []byte("<body>"), []byte(tag), 1))
+		return
+	}
+	if r.Method == "GET" && c.Path == "/account" && !coach && r.URL.Query().Has("aspart") {
+		w.Header().Set("Cache-Control", "no-store")
+		http.ServeFile(w, r, filepath.Join(a.siteDir, "athlete-auth.html"))
 		return
 	}
 	if c.Path == "/account" || strings.HasPrefix(c.Path, "/assets/") || strings.HasPrefix(c.Path, "/api/auth/") || strings.HasPrefix(c.Path, "/api/account/") {
