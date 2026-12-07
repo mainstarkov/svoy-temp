@@ -609,9 +609,9 @@ body[data-app="coach"] :is(.coach-site-nav,.coach-landing) .button.primary:hover
 @media (prefers-reduced-motion: no-preference) {
   .coach-public-page :is(.button, .coach-site-theme) {
     transition: background-color 180ms ease, border-color 180ms ease,
-      box-shadow 220ms cubic-bezier(.2, 0, 0, 1), transform 160ms cubic-bezier(.2, 0, 0, 1);
+      box-shadow 220ms cubic-bezier(.2, 0, 0, 1), transform 240ms cubic-bezier(.2, 0, 0, 1);
   }
-  .coach-public-page :is(.button, .coach-site-theme):active { transform: scale(.97); }
+  .coach-public-page :is(.button, .coach-site-theme):active { transform: scale(.985); }
 }
 @media (hover: hover) {
   .coach-public-page .button:hover { box-shadow: 0 4px 14px rgb(18 53 39 / 16%); }
@@ -682,15 +682,32 @@ body[data-app="coach"] :is(.coach-site-nav,.coach-landing) .button.primary:hover
   html:has(.coach-public-page) { scroll-behavior: smooth; }
   html:has(.coach-public-page)::view-transition-old(root),
   html:has(.coach-public-page)::view-transition-new(root) {
-    animation-duration: 220ms;
-    animation-timing-function: ease;
+    animation-duration: 360ms;
+    animation-timing-function: cubic-bezier(.22, .61, .36, 1);
   }
   .coach-section-nav a {
     border-radius: 10px;
-    transition: background-color 180ms ease, transform 160ms ease;
+    transition: background-color 220ms ease, transform 240ms cubic-bezier(.2, 0, 0, 1);
   }
   .coach-section-nav a:active {
     background: var(--trainer-soft);
-    transform: scale(.97);
+    transform: scale(.985);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+    .coach-public-page .coach-landing-faq details::details-content {
+      interpolate-size: allow-keywords;
+      block-size: 0;
+      overflow: clip;
+      opacity: 0;
+      transition: block-size 340ms cubic-bezier(.22, .61, .36, 1),
+        opacity 260ms ease, content-visibility 340ms allow-discrete;
+    }
+    .coach-public-page .coach-landing-faq details[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+    }
   }
 }
