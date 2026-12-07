@@ -722,3 +722,38 @@ body[data-app="coach"] :is(.coach-site-nav,.coach-landing) .button.primary:hover
     transform: rotate(45deg);
   }
 }
+
+.svoy-public-main .athlete-section-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  margin: clamp(16px, 3vw, 28px) auto;
+  padding: 5px;
+  border: 1px solid var(--landing-stroke);
+  border-radius: 18px;
+  background: var(--landing-glass);
+}
+.svoy-public-main .athlete-section-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  color: inherit;
+  font-weight: 750;
+  text-decoration: none;
+}
+.svoy-public-main .athlete-section-nav a:is(:hover,:focus-visible) {
+  background: var(--landing-accent-glass);
+}
+.svoy-public-main :is(#sports,#how,#faq) { scroll-margin-top: 20px; }
+.svoy-public-main .faq summary { min-height: 44px; cursor: pointer; align-content: center; }
+@media (max-width: 520px) {
+  .svoy-public-main .athlete-section-nav { display: grid; width: 100%; }
+  .svoy-public-main .athlete-section-nav a { justify-content: space-between; }
+  .svoy-public-main .athlete-section-nav a + a { border-top: 1px solid var(--landing-stroke); }
+  .svoy-public-main .athlete-section-nav a::after { content: "↓"; }
+  body:not([data-workspace="account"]):has(.svoy-public-main) > header #nav { flex-wrap: wrap; }
+}

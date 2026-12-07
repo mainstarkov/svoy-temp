@@ -165,11 +165,14 @@ function landing() {
 <div class="hero-content">
 <p class="hero-location"><span aria-hidden="true">●</span> Тренировки в Москве</p>
 <h1 id="main-title">Найди тренера <span>рядом с метро</span></h1>
-<p class="hero-description">Выбери спорт и удобную станцию. Сравни анкеты, стоимость и место занятий, а время обсуди с тренером в чате.</p>
+<p class="hero-description">Выбери спорт и станцию метро. Сравни тренеров рядом и договорись о занятии в чате.</p>
 <div class="actions hero-actions"><a class="btn primary" href="${searchURL}">Найти тренера <span aria-hidden="true">↗</span></a><a class="btn subtle" href="/coach-landing.html">Тренерам</a></div>
 </div>
 <figure class="hero-media"><img src="/svoy-landing-training.webp" width="1448" height="1086" alt="Тренер помогает спортсменке выполнять приседание с мячом" fetchpriority="high"></figure>
 </section>
+<nav class="athlete-section-nav" aria-label="На этой странице">
+<a href="#sports">Виды спорта</a><a href="#how">Как это работает</a><a href="#faq">Частые вопросы</a>
+</nav>
 <section class="section" id="sports" aria-labelledby="sports-title">
 <div class="section-top"><div><h2 id="sports-title">Выбери свой спорт</h2><p>Нажми на фотографию, чтобы открыть подборку.</p></div></div>
 ${sportGallery(athlete?'/account#search/sport/':'#search/sport/')}
@@ -191,7 +194,7 @@ ${state.androidAvailable !== false ? `<section class="section download-section" 
 <a class="btn primary" href="/download/app.apk" download>Скачать APK</a>
 </section>` : ''}
 
-<section class="section faq" aria-labelledby="faq-title"><h2 id="faq-title">Частые вопросы</h2>
+<section class="section faq" id="faq" aria-labelledby="faq-title"><h2 id="faq-title">Частые вопросы</h2>
 <details><summary>Как считается радиус?</summary><p>По расстоянию по прямой от выбранной станции до станции тренера. Время в пути зависит от маршрута.</p></details>
 <details><summary>Можно искать тренера без аккаунта?</summary><p>Да, поиск и просмотр анкет доступны без входа. Для переписки понадобится аккаунт.</p></details>
 <details><summary>Тренеру нужно отдельное приложение?</summary><p>Нет. При входе в «Свой темп» выбери роль тренера или спортсмена.</p></details>
@@ -1954,12 +1957,12 @@ function render() {
     else updateSearch();
     return;
   }
-  if (!accountWorkspace && ((!user && !account) || (['', 'trainers', 'how', 'find', 'android'].includes(route)))) {
+  if (!accountWorkspace && ((!user && !account) || (['', 'trainers', 'how', 'find', 'android', 'sports', 'faq'].includes(route)))) {
     if (!user && new URLSearchParams(location.search).has('auth')) {
       view.innerHTML = '<a class="button primary" href="/auth/start">Повторить вход</a>';
     } else {
       view.innerHTML = landing();
-      const section = ['how','android'].includes(route) && document.getElementById(route);
+      const section = ['how','android','sports','faq'].includes(route) && document.getElementById(route);
       if (section) section.scrollIntoView();
       else window.scrollTo(0,0);
     }
@@ -2602,7 +2605,7 @@ document.addEventListener('click',event=>{
 window.addEventListener('hashchange',()=>{
   notice.textContent='';
   const [route]=page();
-  const landingSection=!accountWorkspace && ['','how','android','sports'].includes(route);
+  const landingSection=!accountWorkspace && ['','how','android','sports','faq'].includes(route);
   if (landingSection && view.querySelector('.svoy-public-main')) {
     const behavior = reducedMotion.matches ? 'instant' : 'smooth';
     if (route) document.getElementById(route)?.scrollIntoView({behavior});
