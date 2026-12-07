@@ -1,8 +1,8 @@
 self.addEventListener('push', event => {
   let payload={};
   try { payload=event.data?.json()||{}; } catch {}
-  const path=typeof payload.path==='string' && /^\/account\?settings=(signin|login)#(?:chat\/(?:support|[a-f0-9-]{36})|cabinet)$/.test(payload.path)
-    ?payload.path:'/';
+  const path=typeof payload.path==='string' && /^\/account(?:\?settings=(?:signin|login))?#(?:chat\/(?:support|[a-f0-9-]{36})|chats|cabinet)$/.test(payload.path)
+    ?payload.path:'/account#chats';
   event.waitUntil(self.registration.showNotification('Свой темп',{
     body:typeof payload.body==='string'?payload.body:'У вас новое уведомление.',
     icon:'/app-icon-192.png',

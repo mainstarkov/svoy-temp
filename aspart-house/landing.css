@@ -1,3 +1,8 @@
+
+@keyframes svoy-land-in {
+  from { opacity: 0.75; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 @scope (.svoy-public-main) {
 :scope{color-scheme:light;--ink:#121e35;--muted:#4e607a;--blue:#1748d8;--deep:#122c80;--pale:#eaf0ff;--paper:#f5f7fb;--line:#dce4f1;font:16px/1.5 Manrope,system-ui,sans-serif}
 *,*::before,*::after{box-sizing:border-box}img{display:block;width:100%;object-fit:cover}a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}h1,h2,h3,p{margin:0}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #6b90ff;outline-offset:3px}[hidden]{display:none!important}.wrap{width:min(1200px,calc(100% - 64px));margin-inline:auto}
@@ -21,7 +26,7 @@ body:has(.detail-screen[open]){overflow:hidden}
 @media(max-width:940px){.search-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:680px){.site-nav>a:not(.btn){display:none}.search-filters,.how-steps{grid-template-columns:minmax(0,1fr)}.coach-callout .btn{width:100%}}
 /* Public landing */
-.landing-page{background:#f8faff}
+.landing-page{background:transparent;color:var(--ink)}
 .landing-page .header .wrap{padding-block:15px}
 .landing-page .header-app-link{background:#edf2ff;border-color:#e0e8fb;color:#16378e;gap:8px}
 .landing-page .hero{margin-block:24px 54px;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);min-height:486px;background:#fff;color:var(--ink);border:1px solid #e0e8f4;border-radius:26px;padding:10px;overflow:clip;box-shadow:0 20px 70px -50px #19377665}
@@ -74,4 +79,220 @@ body:has(.detail-screen[open]){overflow:hidden}
 .carousel-empty{min-height:110px;height:auto;display:grid;place-items:center;color:var(--muted);padding:24px}
 .coaches .trainer-card{min-width:0;margin:0}
 
+
+.faq summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 0.7em;
+  align-items: center;
+  gap: 12px;
+  list-style: none;
 }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after {
+  content: "";
+  width: 0.48em;
+  height: 0.48em;
+  justify-self: center;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-20%) rotate(45deg);
+}
+.faq details[open] summary::after { transform: translateY(20%) rotate(225deg); }
+.faq p { margin-top: 10px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-content, .hero-media { animation: svoy-land-in 360ms ease-out both; }
+  .hero-media { animation-delay: 60ms; }
+  .faq details[open] p { animation: svoy-land-in 190ms ease-out; }
+  .faq summary::after { transition: transform 190ms ease; }
+  .landing-page .btn { transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease; }
+  .landing-page .btn:active { transform: translateY(1px); }
+  @media (hover: hover) {
+    .landing-page .btn:hover { transform: translateY(-2px); }
+  }
+}
+}
+
+body:not([data-workspace="account"]):has(.svoy-public-main) {
+  --landing-glass: rgb(255 255 255 / 74%);
+  --landing-accent-glass: rgb(226 235 255 / 72%);
+  --landing-stroke: #dce5f3;
+}
+#landing-theme { display: none; }
+body:not([data-workspace="account"]):has(.svoy-public-main) #landing-theme {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--landing-glass);
+  color: inherit;
+  font-size: 1.4rem;
+}
+.svoy-public-main .landing-page :is(.hero,.coach-showcase,.search-filters,.search-map,.how-steps li,.coach-callout,.download-section,.faq details,.trainer-card) {
+  border: 1px solid var(--landing-stroke);
+  border-radius: clamp(20px,3vw,30px);
+  background: var(--landing-glass);
+}
+.svoy-public-main .landing-page :is(.coach-showcase,.download-section) { background: var(--landing-accent-glass); }
+.svoy-public-main .landing-page .download-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: clamp(20px,4vw,36px);
+}
+.svoy-public-main .landing-page .download-section h2 { font-size: clamp(26px,4vw,36px); }
+.svoy-public-main .landing-page .download-section p { margin-top: 8px; color: var(--muted); }
+.svoy-public-main .landing-page .btn { border-radius: 999px; }
+
+:root[data-landing-theme="dark"] body:not([data-workspace="account"]):has(.svoy-public-main) {
+  color-scheme: dark;
+  --landing-glass: rgb(31 42 65 / 85%);
+  --landing-accent-glass: rgb(35 52 86 / 82%);
+  --landing-stroke: #405276;
+  color: #edf3ff;
+  background: radial-gradient(ellipse at 80% 0%,#24395f,transparent 44rem), #101827;
+}
+:root[data-landing-theme="dark"] .svoy-public-main {
+  color-scheme: dark;
+  --ink: #edf3ff;
+  --muted: #b9c8e2;
+  --line: #405276;
+  --pale: #263b62;
+  --deep: #d6e5ff;
+  --paper: #18243a;
+}
+:root[data-landing-theme="dark"] body:not([data-workspace="account"]):has(.svoy-public-main) > header {
+  background: var(--landing-glass);
+  border-color: var(--landing-stroke);
+}
+:root[data-landing-theme="dark"] body:not([data-workspace="account"]):has(.svoy-public-main) > header a:not(.primary) { color: #c8dbff; }
+:root[data-landing-theme="dark"] body:not([data-workspace="account"]):has(.svoy-public-main) > header .button:not(.primary),
+:root[data-landing-theme="dark"] .svoy-public-main :is(.carousel-card,.metro-options,input,.map-bar,.btn:not(.primary)) {
+  background: #22324e;
+  border-color: var(--landing-stroke);
+  color: #edf3ff;
+}
+:root[data-landing-theme="dark"] .svoy-public-main :is(.section-top h2,.hero-location,h2,h3,.trainer-summary) { color: var(--ink); }
+:root[data-landing-theme="dark"] .svoy-public-main :is(.muted,.footer) { color: var(--muted); }
+:root[data-landing-theme="dark"] .svoy-public-main .hero h1 span { color: #a4c1ff; }
+@media (prefers-reduced-motion: no-preference) {
+  :root::view-transition-old(root), :root::view-transition-new(root) {
+    animation-duration: 280ms;
+    animation-timing-function: cubic-bezier(.2,0,0,1);
+  }
+}
+
+:root[data-landing-theme="dark"] .svoy-public-main .metro-options button {
+  background: transparent;
+  color: var(--ink);
+}
+:root[data-landing-theme="dark"] .svoy-public-main .metro-options button:is(:hover,:focus-visible) {
+  background: var(--pale);
+}
+:root[data-landing-theme="dark"] .svoy-public-main .trainer-card-link { color: #a4c1ff; }
+:root[data-landing-theme="dark"] .svoy-public-main .trainer-card .tag {
+  background: var(--pale);
+  color: var(--deep);
+}
+:root[data-landing-theme="dark"] .svoy-public-main .hero-media { background: #22324e; }
+
+.svoy-public-main .landing-page { --section-gap: clamp(36px,5.5vw,66px); }
+.svoy-public-main .landing-page .section { margin-block: var(--section-gap); }
+.svoy-public-main .landing-page .hero { margin-bottom: var(--section-gap); }
+.svoy-public-main .landing-page .search-filters {
+  gap: 14px;
+  padding: clamp(16px,2.4vw,26px);
+}
+.svoy-public-main .landing-page .search-filters + .search-map { margin-top: 16px; }
+.svoy-public-main .landing-page .station-field > input { min-height: 46px; }
+.svoy-public-main .landing-page .radius-options span { min-height: 46px; }
+.svoy-public-main .landing-page .search-filters > .primary { min-height: 46px; }
+@media (max-width: 680px) {
+  .svoy-public-main .landing-page .search-filters { grid-template-columns: minmax(0,1fr); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .svoy-public-main .landing-page .btn {
+    transition-duration: 230ms;
+    transition-timing-function: cubic-bezier(.2,0,0,1);
+  }
+}
+
+body:not([data-workspace="account"]):has(.svoy-public-main) > header > div {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 44px auto;
+  align-items: center;
+  gap: 8px;
+}
+body:not([data-workspace="account"]):has(.svoy-public-main) > header > div > a {
+  justify-self: start;
+  min-width: 0;
+  white-space: nowrap;
+}
+body:not([data-workspace="account"]):has(.svoy-public-main) > header #nav {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+body:not([data-workspace="account"]):has(.svoy-public-main) > header #nav > .button {
+  min-height: 40px;
+  display: inline-flex;
+  justify-content: center;
+  text-align: center;
+  white-space: nowrap;
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+.svoy-public-main .footer {
+  border-top: 1px solid var(--line);
+  padding-block: 20px;
+}
+.svoy-public-main .footer-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 24px;
+}
+.svoy-public-main .footer-inner nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+.svoy-public-main .footer-inner a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.svoy-public-main .footer-brand { font-weight: 800; }
+@media (max-width: 480px) {
+  body:not([data-workspace="account"]):has(.svoy-public-main) > header > div {
+    grid-template-columns: minmax(0,1fr) 36px auto;
+    gap: 4px;
+  }
+  body:not([data-workspace="account"]):has(.svoy-public-main) > header #landing-theme { width: 36px; height: 40px; font-size: 1.15rem; }
+  body:not([data-workspace="account"]):has(.svoy-public-main) > header > div > a { gap: 5px; }
+  body:not([data-workspace="account"]):has(.svoy-public-main) > header > div > a strong { font-size: clamp(.85rem,3.7vw,1.1rem); }
+  body:not([data-workspace="account"]):has(.svoy-public-main) > header .brand-mark { width: 28px; height: 28px; border-radius: 8px; }
+  body:not([data-workspace="account"]):has(.svoy-public-main) > header #nav { gap: 4px; }
+  body:not([data-workspace="account"]):has(.svoy-public-main) > header #nav > .button { padding-inline: 7px; font-size: clamp(.69rem,3vw,.83rem); }
+  .svoy-public-main .footer-inner { align-items: flex-start; flex-direction: column; gap: 0; }
+  .svoy-public-main .footer-inner nav { gap: 0 12px; font-size: .87rem; }
+}
+
+.svoy-finder {
+  --landing-glass: rgb(255 255 255 / 74%);
+  --landing-accent-glass: rgb(226 235 255 / 72%);
+  --landing-stroke: #dce5f3;
+}
+:root[data-landing-theme="dark"] .svoy-finder {
+  --landing-glass: rgb(31 42 65 / 85%);
+  --landing-accent-glass: rgb(35 52 86 / 82%);
+  --landing-stroke: #405276;
+}
+.svoy-finder .sport-gallery { margin-top: 12px; }
+.svoy-finder .sport-tile { min-height: clamp(100px,18vw,168px); }
