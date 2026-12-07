@@ -2602,6 +2602,20 @@ document.addEventListener('click',event=>{
     });
   }
 });
+// Update the hash without triggering a separate browser jump before scrolling.
+view.addEventListener('click', event => {
+  const link = event.target.closest('.athlete-section-nav a[href^="#"]');
+  if (!link || event.defaultPrevented || event.button !== 0 ||
+      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const section = document.getElementById(link.hash.slice(1));
+  if (!section) return;
+  event.preventDefault();
+  if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+  section.setAttribute('tabindex', '-1');
+  section.focus({preventScroll: true});
+  section.scrollIntoView({behavior: reducedMotion.matches ? 'instant' : 'smooth', block: 'start'});
+});
+
 window.addEventListener('hashchange',()=>{
   notice.textContent='';
   const [route]=page();
