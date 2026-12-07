@@ -154,20 +154,20 @@ body:not([data-workspace="account"]):has(.svoy-public-main) #landing-theme {
 
 :root[data-landing-theme="dark"] body:not([data-workspace="account"]):has(.svoy-public-main) {
   color-scheme: dark;
-  --landing-glass: rgb(31 42 65 / 85%);
-  --landing-accent-glass: rgb(35 52 86 / 82%);
-  --landing-stroke: #405276;
-  color: #edf3ff;
-  background: radial-gradient(ellipse at 80% 0%,#24395f,transparent 44rem), #101827;
+  --landing-glass: #22262d;
+  --landing-accent-glass: #292e36;
+  --landing-stroke: #434b57;
+  color: #f1f3f6;
+  background: #171a1f;
 }
 :root[data-landing-theme="dark"] .svoy-public-main {
   color-scheme: dark;
-  --ink: #edf3ff;
-  --muted: #b9c8e2;
-  --line: #405276;
-  --pale: #263b62;
+  --ink: #f1f3f6;
+  --muted: #b9c2cf;
+  --line: #434b57;
+  --pale: #303640;
   --deep: #d6e5ff;
-  --paper: #18243a;
+  --paper: #171a1f;
 }
 :root[data-landing-theme="dark"] body:not([data-workspace="account"]):has(.svoy-public-main) > header {
   background: var(--landing-glass);
@@ -176,9 +176,9 @@ body:not([data-workspace="account"]):has(.svoy-public-main) #landing-theme {
 :root[data-landing-theme="dark"] body:not([data-workspace="account"]):has(.svoy-public-main) > header a:not(.primary) { color: #c8dbff; }
 :root[data-landing-theme="dark"] body:not([data-workspace="account"]):has(.svoy-public-main) > header .button:not(.primary),
 :root[data-landing-theme="dark"] .svoy-public-main :is(.carousel-card,.metro-options,input,.map-bar,.btn:not(.primary)) {
-  background: #22324e;
+  background: #2b3039;
   border-color: var(--landing-stroke);
-  color: #edf3ff;
+  color: #f1f3f6;
 }
 :root[data-landing-theme="dark"] .svoy-public-main :is(.section-top h2,.hero-location,h2,h3,.trainer-summary) { color: var(--ink); }
 :root[data-landing-theme="dark"] .svoy-public-main :is(.muted,.footer) { color: var(--muted); }
@@ -800,10 +800,25 @@ body:not([data-workspace="account"]) #view > .athlete-sport-picker {
   color: #14223b;
 }
 :root[data-landing-theme="dark"] body:not([data-workspace="account"]) #view > .athlete-sport-picker {
-  background: #1f2a41;
-  border-color: #405276;
-  color: #edf3ff;
+  background: #22262d;
+  border-color: #434b57;
+  color: #f1f3f6;
 }
 body:not([data-workspace="account"]) .athlete-sport-picker .location-tools {
   padding-block: 8px;
+}
+
+:root[data-landing-theme="dark"] body:not([data-workspace="account"]):has(.athlete-sport-picker) {
+  color-scheme: dark;
+  background: #171a1f;
+  color: #f1f3f6;
+}
+:root[data-landing-theme="dark"] body:not([data-workspace="account"]):has(.athlete-sport-picker) > header {
+  background: #22262d;
+  border-color: #434b57;
+}
+:root[data-landing-theme="dark"] body:not([data-workspace="account"]) .athlete-sport-picker :is(input,button:not(.primary):not([aria-pressed="true"]),.button:not(.primary)) {
+  background: #2b3039;
+  border-color: #434b57;
+  color: #f1f3f6;
 }
