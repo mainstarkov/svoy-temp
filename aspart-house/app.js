@@ -174,7 +174,7 @@ function landing() {
 <a href="#sports">Виды спорта</a><a href="#how">Как это работает</a><a href="#faq">Частые вопросы</a>
 </nav>
 <section class="section" id="sports" aria-labelledby="sports-title">
-<div class="section-top"><div><h2 id="sports-title">Выбери свой спорт</h2><p>Нажми на фотографию, чтобы открыть подборку.</p></div></div>
+<div class="section-top"><div><h2 id="sports-title">Выбери свой спорт</h2><p>Нажми на фотографию, чтобы открыть подборку.</p></div><a class="btn soft" href="${searchURL}">Все виды спорта</a></div>
 ${sportGallery(athlete?'/account#search/sport/':'#search/sport/')}
 </section>
 <section class="section how" id="how">
