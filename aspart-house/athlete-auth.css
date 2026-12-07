@@ -24,3 +24,10 @@ small{color:var(--muted)}
 #notice{margin:12px 0 0;overflow-wrap:anywhere}
 #captcha{width:min(100%,300px);border-radius:12px}
 :focus-visible{outline:2px solid #5986ee;outline-offset:2px}
+
+:root{--bg:#f6f8fc;--card:#fff;--ink:#14223b;--muted:#526580;--line:#dce5f3;--action:#1d50d1;--field:#eef3fb}
+:root[data-theme="dark"]{--bg:#101827;--card:#1f2a41;--ink:#edf3ff;--muted:#b9c8e2;--line:#405276;--field:#263b62}
+.back{padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--field);text-decoration:none}
+.back:hover,#google:hover{border-color:var(--action)}
+#google{width:100%;margin-top:12px;background:var(--card)}
+form,fieldset{gap:12px}

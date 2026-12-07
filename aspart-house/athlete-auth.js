@@ -4,6 +4,7 @@ const profile = document.querySelector("#profile");
 const modeLink = document.querySelector("#switch-mode");
 const notice = document.querySelector("#notice");
 const captcha = document.querySelector("#captcha");
+const google = document.querySelector("#google");
 const renew = document.querySelector("#renew");
 const code = verification.elements.code;
 const flow = new URLSearchParams(location.search).get("aspart");
@@ -32,7 +33,7 @@ function showIdentity() {
     : "Подтверди почту, чтобы войти в кабинет.";
   modeLink.href = register ? "#login" : "#registration";
   modeLink.textContent = register ? "Уже есть аккаунт? Войти" : "Нет аккаунта? Зарегистрироваться";
-  identity.hidden = modeLink.hidden = false;
+  identity.hidden = modeLink.hidden = google.hidden = false;
   verification.hidden = true;
   message();
 }
@@ -40,7 +41,7 @@ function showIdentity() {
 function showChallenge(next, nextPhase) {
   challenge = next;
   phase = nextPhase;
-  identity.hidden = modeLink.hidden = true;
+  identity.hidden = modeLink.hidden = google.hidden = true;
   verification.hidden = false;
   captcha.hidden = phase !== "captcha";
   if (captcha.hidden) captcha.removeAttribute("src");
@@ -68,7 +69,7 @@ async function post(path, payload) {
 async function run(action) {
   if (busy) return;
   busy = true;
-  const buttons = document.querySelectorAll("form button");
+  const buttons = document.querySelectorAll("form button, #google");
   buttons.forEach(button => button.disabled = true);
   message();
   try { await action(); }
@@ -99,4 +100,11 @@ renew.addEventListener("click", () => run(async () => {
 }));
 document.querySelector("#edit").addEventListener("click", showIdentity);
 window.addEventListener("hashchange", showIdentity);
+google.addEventListener("click", () => run(async () => {
+  const result = await post("oauth/google/start", {link:false});
+  const destination = new URL(result.url);
+  if (destination.origin !== "https://accounts.google.com") throw new Error("Не удалось открыть вход через Google.");
+  sessionStorage.setItem("svoy-athlete-auth-flow", flow);
+  location.assign(destination.href);
+}));
 showIdentity();

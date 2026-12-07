@@ -1,6 +1,18 @@
 const adminSite = location.hostname==='admin.svtp.duckdns.org';
 const coachApp = document.body.dataset.app==='coach';
 const accountWorkspace = document.body.dataset.workspace==='account';
+if (accountWorkspace && !coachApp) {
+  const authResult = new URLSearchParams(location.search).get('auth');
+  if (authResult) {
+    try {
+      const flow = sessionStorage.getItem('svoy-athlete-auth-flow');
+      sessionStorage.removeItem('svoy-athlete-auth-flow');
+      if (flow && ['signed_in','welcome'].includes(authResult)) {
+        location.replace('/auth/finish?state=' + encodeURIComponent(flow));
+      }
+    } catch {}
+  }
+}
 const workspaceUrl = '/account';
 if (accountWorkspace && new URLSearchParams(location.search).has('settings')) {
   const query = new URLSearchParams(location.search);
@@ -499,7 +511,7 @@ function searchPage(step) {
   if (step==='radius') return searchRadius(stepHeading(filter.customSport?'Шаг 4 из 4':'Шаг 3 из 3'));
   if (step==='results') return `<section class="search-sports">${stepHeading('Результаты')}<h2>Подходящие тренеры</h2>
     <p class="muted" id="search-count" role="status"></p></section><div id="results" class="grid catalog-grid"></div>`;
-  return `<article class="search-wizard search-list-step">${stepHeading('Шаг 1 из '+(filter.customSport||filter.sport==='Другое'?4:3))}
+  return `<article class="search-wizard search-list-step athlete-sport-picker">${stepHeading('Шаг 1 из '+(filter.customSport||filter.sport==='Другое'?4:3))}
     <h1>Выберите вид спорта</h1>${sportPicker('search',filter.customSport?'Другое':filter.sport)}
     <div class="location-tools"><button class="primary" type="button" data-next-area ${filter.sport||filter.customSport?'':'disabled'}>Далее</button></div></article>`;
 }

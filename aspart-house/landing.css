@@ -789,3 +789,21 @@ body[data-app="coach"] :is(.coach-site-nav,.coach-landing) .button.primary:hover
     grid-column: 1 / -1;
   }
 }
+
+body:not([data-workspace="account"]) #view > .athlete-sport-picker {
+  width: min(100%, 680px);
+  margin-inline: auto;
+  padding: clamp(14px, 3vw, 24px);
+  background: #fff;
+  border: 1px solid #dce5f3;
+  border-radius: 24px;
+  color: #14223b;
+}
+:root[data-landing-theme="dark"] body:not([data-workspace="account"]) #view > .athlete-sport-picker {
+  background: #1f2a41;
+  border-color: #405276;
+  color: #edf3ff;
+}
+body:not([data-workspace="account"]) .athlete-sport-picker .location-tools {
+  padding-block: 8px;
+}
