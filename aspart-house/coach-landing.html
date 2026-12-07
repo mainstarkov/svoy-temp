@@ -6,14 +6,16 @@
 <title>Свой темп · Тренерам</title>
 <link rel="stylesheet" href="./style.css">
 <link rel="stylesheet" href="./landing.css">
+<script defer src="/coach-landing-theme.js"></script>
 </head>
 <body data-app="coach">
 <header>
   <div class="coach-site-header">
-    <a class="coach-site-brand" href="/">Свой темп</a>
+    <a class="coach-site-brand" href="/" aria-label="Свой темп · Главная для спортсменов"><img src="/app-icon-192.png" width="44" height="44" alt="">Свой темп</a>
     <nav class="coach-site-nav" aria-label="Разделы сайта">
-      <a href="/">Для спортсменов</a>
-      <a class="button primary" href="https://coach.svtp.duckdns.org/auth/start?mode=register">Создать анкету</a>
+      <button class="coach-site-theme" type="button" aria-label="Тёмная тема" aria-pressed="false" hidden>☾</button>
+      <a class="button" href="https://coach.svtp.duckdns.org/auth/start">Войти</a>
+      <a class="button primary" href="https://coach.svtp.duckdns.org/auth/start?mode=register">Регистрация</a>
     </nav>
   </div>
 </header>

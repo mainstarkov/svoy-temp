@@ -436,6 +436,7 @@ func (a *App) proxyAccount(c *Request) {
 
 var assetTypes = map[string]string{
 	"download/app.apk":            "application/vnd.android.package-archive",
+	"coach-landing-theme.js":      "text/javascript",
 	"coach-landing.html":          "text/html; charset=utf-8",
 	"coach-landing-strength.webp": "image/webp", "coach-landing-session.webp": "image/webp", "svoy-landing-training.webp": "image/webp",
 	"index.html": "text/html", "app.js": "text/javascript", "style.css": "text/css", "landing.css": "text/css", "metro.json": "application/json",
