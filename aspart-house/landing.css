@@ -691,3 +691,34 @@ body[data-app="coach"] :is(.coach-site-nav,.coach-landing) .button.primary:hover
     transform: scale(.985);
   }
 }
+
+@media (max-width: 520px) {
+  .coach-public-page .coach-section-nav {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    width: 100%;
+    margin-bottom: 0;
+    padding: 4px 8px;
+  }
+  .coach-public-page .coach-section-nav a {
+    justify-content: space-between;
+    min-height: 48px;
+    padding: 8px 12px;
+    font-size: .9375rem;
+    text-align: start;
+  }
+  .coach-public-page .coach-section-nav a + a {
+    border-top: 1px solid var(--trainer-line);
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+  }
+  .coach-public-page .coach-section-nav a::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    margin-inline-end: 4px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+}
