@@ -442,3 +442,27 @@ body[data-workspace="account"]:not([data-app],[data-admin]) :is(.profile-save-ro
     justify-content: flex-start;
   }
 }
+
+.coach-site-nav > a,
+.coach-landing :is(.coach-landing-actions, .coach-landing-start) > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  line-height: 1.25;
+  text-align: center;
+}
+.coach-site-nav > a:not(.button) { background: rgb(127 127 127 / 10%); }
+.coach-landing-faq summary { min-height: 48px; align-content: center; cursor: pointer; }
+.coach-site-nav a:focus-visible,
+.coach-landing :is(a,summary):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+@media (max-width: 520px) {
+  .coach-site-nav,
+  .coach-landing .coach-landing-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .coach-landing :is(.coach-landing-actions, .coach-landing-start) > a { width: 100%; }
+}
