@@ -61,7 +61,7 @@ func TestProfileStoreSeparatesAccountsAndSeedsSharedCatalogs(t *testing.T) {
 	if err = store.seedStations(filepath.Join("..", "aspart-house")); err != nil {
 		t.Fatal(err)
 	}
-	if err = store.seedDemos(filepath.Join("migrations", "demo_profiles.json")); err != nil {
+	if err = store.seedDemos(filepath.Join("migrations", "demo_profiles.json"), false); err != nil {
 		t.Fatal(err)
 	}
 	if err = store.seedSports(filepath.Join("migrations", "sport_types.json")); err != nil {

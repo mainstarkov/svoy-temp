@@ -186,16 +186,16 @@ ${sportGallery(athlete?'/account#search/sport/':'#search/sport/')}
 <div><h2 id="coach-title">Тренируешь в Москве?</h2><p>Заполни анкету, укажи спорт и станцию метро. После проверки она появится в поиске.</p></div>
 <a class="btn soft" href="/coach-landing.html">Сайт для тренеров</a>
 </section>
-<section class="section download-section" id="android">
+${state.androidAvailable !== false ? `<section class="section download-section" id="android">
 <div><h2>Свой темп на Android</h2><p>Ищи тренера, договаривайся о занятиях и смотри расписание в одном приложении.</p><small>APK · Android 8.0 и новее</small></div>
 <a class="btn primary" href="/download/app.apk" download>Скачать APK</a>
-</section>
+</section>` : ''}
 
 <section class="section faq" aria-labelledby="faq-title"><h2 id="faq-title">Частые вопросы</h2>
 <details><summary>Как считается радиус?</summary><p>По расстоянию по прямой от выбранной станции до станции тренера. Время в пути зависит от маршрута.</p></details>
 <details><summary>Можно искать тренера без аккаунта?</summary><p>Да, поиск и просмотр анкет доступны без входа. Для переписки понадобится аккаунт.</p></details>
 <details><summary>Тренеру нужно отдельное приложение?</summary><p>Нет. При входе в «Свой темп» выбери роль тренера или спортсмена.</p></details>
-</section><footer class="footer"><div class="footer-inner"><a class="footer-brand" href="/">Свой темп</a><nav aria-label="Ссылки внизу страницы"><a href="${searchURL}">Поиск тренера</a><a href="/coach-landing.html">Тренерам</a><a href="#android">Android</a></nav></div></footer></div></div>`;
+</section><footer class="footer"><div class="footer-inner"><a class="footer-brand" href="/">Свой темп</a><nav aria-label="Ссылки внизу страницы"><a href="${searchURL}">Поиск тренера</a><a href="/coach-landing.html">Тренерам</a>${state.androidAvailable !== false ? `<a href="#android">Android</a>` : ''}</nav></div></footer></div></div>`;
 }
 function sportGallery(base) {
   return `<div class="sport-gallery" id="sport-gallery">${['Бокс','Плавание','Каратэ','Борьба','Фитнес','Теннис'].map((sport,i)=>

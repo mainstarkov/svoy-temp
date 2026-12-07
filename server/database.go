@@ -2,6 +2,7 @@ package main
 
 import (
 	"database/sql"
+	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,6 +12,17 @@ import (
 
 	_ "modernc.org/sqlite"
 )
+
+//go:embed migrations/*.json
+var bundledMigrations embed.FS
+
+func readMigration(path string, bundled bool) ([]byte, error) {
+	data, err := os.ReadFile(path)
+	if bundled && errors.Is(err, os.ErrNotExist) {
+		return bundledMigrations.ReadFile("migrations/" + filepath.Base(path))
+	}
+	return data, err
+}
 
 type profileStore struct{ db *sql.DB }
 
@@ -332,7 +344,7 @@ func (s *profileStore) seedStations(siteDir string) error {
 		}
 	}
 	referencePath := filepath.Join(siteDir, "migrations", "reference_locations.json")
-	if raw, readErr := os.ReadFile(referencePath); readErr == nil {
+	if raw, readErr := readMigration(referencePath, true); readErr == nil {
 		var reference [][]any
 		if err = json.Unmarshal(raw, &reference); err != nil {
 			return err
@@ -355,7 +367,7 @@ func (s *profileStore) seedSports(seedPath string) error {
 	if seedPath == "" {
 		return nil
 	}
-	raw, err := os.ReadFile(seedPath)
+	raw, err := readMigration(seedPath, true)
 	if err != nil {
 		return err
 	}
@@ -373,7 +385,7 @@ func (s *profileStore) seedSports(seedPath string) error {
 	return nil
 }
 
-func (s *profileStore) seedDemos(seedPath string) error {
+func (s *profileStore) seedDemos(seedPath string, bundled bool) error {
 	var count int
 	if err := s.db.QueryRow(`SELECT count(*) FROM coach_profiles WHERE is_demo=1`).Scan(&count); err != nil || count > 0 {
 		return err
@@ -381,7 +393,7 @@ func (s *profileStore) seedDemos(seedPath string) error {
 	if seedPath == "" {
 		return nil
 	}
-	raw, err := os.ReadFile(seedPath)
+	raw, err := readMigration(seedPath, bundled)
 	if err != nil {
 		return err
 	}

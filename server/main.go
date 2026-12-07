@@ -263,7 +263,7 @@ func loadApp(siteDir, stateFile string) (*App, error) {
 		}
 		seed := env("SVOY_DEMO_SEED", filepath.Join(siteDir, "migrations", "demo_profiles.json"))
 		if err = a.store.seedStations(siteDir); err == nil && seed != "off" {
-			err = a.store.seedDemos(seed)
+			err = a.store.seedDemos(seed, os.Getenv("SVOY_DEMO_SEED") == "")
 		}
 		if err == nil {
 			err = a.store.seedSports(filepath.Join(siteDir, "migrations", "sport_types.json"))
