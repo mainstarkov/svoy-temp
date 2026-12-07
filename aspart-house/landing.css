@@ -466,3 +466,23 @@ body[data-workspace="account"]:not([data-app],[data-admin]) :is(.profile-save-ro
   }
   .coach-landing :is(.coach-landing-actions, .coach-landing-start) > a { width: 100%; }
 }
+
+@media (min-width: 521px) {
+  body main .coach-landing .coach-landing-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  body main .coach-landing .coach-landing-actions > a {
+    width: auto;
+    flex: 0 1 auto;
+  }
+}
+@media (max-width: 520px) {
+  body main .svoy-public-main .hero-actions > a { min-height: 48px; }
+  .coach-site-nav > a { width: 100%; }
+}
+@media (hover: hover) {
+  .coach-site-nav > a:not(.button):hover { background: rgb(127 127 127 / 18%); }
+  .coach-landing-faq summary:hover { text-decoration: underline; }
+}
