@@ -1,4 +1,4 @@
-const adminSite = location.hostname==='admin.svtp.duckdns.org';
+const adminSite = location.hostname.startsWith('a.a.a.');
 const coachApp = document.body.dataset.app==='coach';
 const accountWorkspace = document.body.dataset.workspace==='account';
 const workspaceUrl = '/account';
@@ -11,85 +11,59 @@ if (accountWorkspace && new URLSearchParams(location.search).has('settings')) {
 const accountHref = route => (accountWorkspace?'':workspaceUrl)+'#'+route;
 const view = document.querySelector('#view');
 const nav = document.querySelector('#nav');
+const themePreference = matchMedia('(prefers-color-scheme: dark)');
+const themeControl = document.querySelector('#landing-theme');
+let chosenTheme, chosenTextSize, limitMotion=false, enterToSend=true;
+try {
+  chosenTheme = localStorage.getItem('svoy-landing-theme');
+  chosenTextSize = localStorage.getItem('svoy-text-size');
+  limitMotion = localStorage.getItem('svoy-limit-motion')==='true';
+  enterToSend = localStorage.getItem('svoy-enter-to-send')!=='false';
+} catch {}
+document.documentElement.toggleAttribute('data-limit-motion',limitMotion);
+document.documentElement.dataset.workspaceText = chosenTextSize || 'normal';
+function updateLandingTheme() {
+  const dark = chosenTheme==='light'||chosenTheme==='dark' ? chosenTheme === 'dark' : themePreference.matches;
+  document.documentElement.dataset.landingTheme = dark ? 'dark' : 'light';
+  if (themeControl) {
+    themeControl.setAttribute('aria-pressed', String(dark));
+    themeControl.textContent = dark ? '☀' : '☾';
+  }
+}
+function setTheme(theme) {
+  chosenTheme=theme;
+  try { localStorage.setItem('svoy-landing-theme',theme); } catch {}
+  if (document.startViewTransition && !limitMotion && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.startViewTransition(updateLandingTheme);
+  } else {
+    updateLandingTheme();
+  }
+}
+themeControl?.addEventListener('click', () => {
+  setTheme(document.documentElement.dataset.landingTheme === 'dark' ? 'light' : 'dark');
+});
+themePreference.addEventListener('change', updateLandingTheme);
+updateLandingTheme();
+
 const notice = document.querySelector('#notice');
 let metroStations = [];
-let yandexReady = false;
-let yandexLoading;
-let yandexPreconnected=false;
-function ensureYandexMaps() {
-  if (!state.yandexMapsKey) return Promise.resolve(false);
-  if (yandexReady) return Promise.resolve(true);
-  if (!yandexPreconnected) {
-    yandexPreconnected=true;
-    for (const host of ['https://api-maps.yandex.ru','https://yastatic.net']) {
-      const link=document.createElement('link');
-      link.rel='preconnect';
-      link.href=host;
-      document.head.append(link);
-    }
-  }
-  return yandexLoading ||= loadYandexMaps(state.yandexMapsKey).then(ready=>{
-    yandexLoading=undefined;
-    return yandexReady=ready;
-  });
-}
-function loadYandexMaps(key) {
-  return new Promise(resolve=>{
-    const finish = ready => {
-      clearTimeout(timeout);
-      if (!ready) script.remove();
-      resolve(ready);
-    };
-    const script = document.createElement('script');
-    const timeout=setTimeout(()=>finish(false),18000);
-    if (window.ymaps?.ready) {
-      ymaps.ready(()=>finish(true),()=>finish(false));
-      return;
-    }
-    script.src = 'https://api-maps.yandex.ru/2.1/?'+new URLSearchParams({apikey:key,lang:'ru_RU'});
-    script.onload = ()=>window.ymaps ? ymaps.ready(()=>finish(true),()=>finish(false)) : finish(false);
-    script.onerror = ()=>finish(false);
-    document.head.append(script);
-  });
-}
-async function showMapWhenReady(box, mode) {
-  const catalog=mode==='catalog';
-  const fallback=catalog?'Карта недоступна. Список тренеров ниже.':'Карта недоступна. Выберите станцию метро для поиска.';
-  box.dataset.loading='true';
-  box.innerHTML=`<div class="map-loading" role="status">${catalog?'Загружаем карту. Список тренеров уже доступен.':'Загружаем карту. Метро можно выбрать сейчас.'}</div>`;
-  const slow=setTimeout(()=>{
-    if (!box.isConnected) return;
-    box.querySelector('.map-loading').textContent=catalog?'Яндекс отвечает медленно. Список тренеров доступен ниже.':'Яндекс отвечает медленно. Выберите станцию метро.';
-  },2300);
-  const ready=await ensureYandexMaps();
-  clearTimeout(slow);
-  if (!box.isConnected) return false;
-  delete box.dataset.loading;
-  if (!ready) {
-    box.dataset.failed='true';
-    box.innerHTML=`<div class="map-loading"><p role="status">${fallback}</p><button type="button" data-retry-map="${mode}">Повторить загрузку</button></div>`;
-    return false;
-  }
-  delete box.dataset.failed;
-  box.textContent='';
-  return true;
-}
 const statuses = {pending:'На согласовании',confirmed:'Подтверждена',declined:'Отклонена',cancelled:'Отменена',expired:'Истекла'};
 const money = n => new Intl.NumberFormat('ru-RU').format(n)+' ₽';
 const formatKm = new Intl.NumberFormat('ru-RU',{style:'unit',unit:'kilometer',maximumFractionDigits:1});
 const date = value => new Intl.DateTimeFormat('ru-RU',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Moscow'}).format(new Date(value));
 const esc = value => String(value).replace(/[&<>"']/g,char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
-let state, map, pins, circle, mapResize, requestNumber = 0;
-const filter = {station:'', center:null, radius:3, sport:'', direction:'visit', locationStatus:'', located:false, confirmed:false, pendingSignIn:false};
+let state, requestNumber = 0;
+const filter = {progress:0,customSport:false,station:'', center:null, radius:3, sport:'', direction:'visit', located:false, confirmed:false, pendingSignIn:false};
 const areaKey = 'svoy-temp-search-area';
 function restoreArea() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(areaKey));
     if (saved?.located) { sessionStorage.removeItem(areaKey); return; }
-    if (saved && Array.isArray(saved.center) && saved.center.length===2 && saved.center.every(Number.isFinite)
-      && Number.isFinite(saved.radius) && saved.radius>=1 && saved.radius<=25) {
+    if (!saved || (!saved.sport && !saved.customSport) || ![1,2,3].includes(saved.progress)) return;
+    if (saved.progress===1 || (Array.isArray(saved.center) && saved.center.length===2 && saved.center.every(Number.isFinite)
+      && Number.isFinite(saved.radius) && saved.radius>=1 && saved.radius<=25)) {
       Object.assign(filter,saved);
-      if (filter.station) {
+      if (filter.station && filter.center) {
         const samePoint = ([lat,lng]) => lat===filter.center[0] && lng===filter.center[1];
         const sameStation = ([,lat,lng,,,previous]) => samePoint([lat,lng]) || !!previous && samePoint(previous);
         const savedIndex = Number(filter.station);
@@ -98,11 +72,27 @@ function restoreArea() {
         filter.station=index<0?'':String(index);
         if (index>=0) filter.center=metroStations[index].slice(1,3);
       }
+      if (!filter.station && filter.center) resetSearch(filter.sport,filter.customSport);
     }
-  } catch { /* The map can still work without browser storage. */ }
+  } catch { /* The search still works without browser storage. */ }
 }
 function rememberArea() {
   try { sessionStorage.setItem(areaKey,JSON.stringify(filter)); } catch {}
+}
+function resetSearch(sport='',customSport=false) {
+  Object.assign(filter,{progress:sport||customSport?1:0,customSport,sport,station:'',center:null,radius:3,direction:'visit',located:false,confirmed:false,pendingSignIn:false});
+  rememberArea();
+}
+function permittedSearchStep(step) {
+  if (step==='custom') return filter.customSport && filter.progress ? 'custom' : '';
+  if (!filter.progress) return '';
+  if (!filter.sport) return filter.customSport?'custom':'';
+  if (step==='area') return 'area';
+  if (step==='radius' || step==='results') {
+    if (!filter.center || filter.progress<2) return 'area';
+    return step==='results' && filter.progress<3 ? 'radius' : step;
+  }
+  return '';
 }
 const page = () => location.hash.slice(1).split('/');
 async function api(path, payload) {
@@ -116,9 +106,14 @@ async function api(path, payload) {
 async function refresh() {
   const request = ++requestNumber;
   const updated = await api('state');
-  if (request === requestNumber) state = updated;
+  if (request !== requestNumber) return;
+  state = updated;
+  if (chatListCache?.userId!==state.user?.id) chatListCache=undefined;
+  if (accountWorkspace && !adminSite && state.user) {
+    if (!chatListCache?.items) void loadChatList().catch(()=>{});
+    void loadSignInAccount().catch(()=>{});
+  }
 }
-const catalogFilter = {mode:'list'};
 const searchText = value => value.toLocaleLowerCase('ru').replaceAll('ё','е').trim();
 function sportChoices() {
   const values = new Map([...(state.sportTypes||[]),...state.coaches.map(coach=>coach.sport)].map(sport=>[searchText(sport),sport]));
@@ -126,12 +121,12 @@ function sportChoices() {
 }
 function sportOptions(mode,query,selected) {
   const terms=searchText(query).split(/\s+/);
-  const sports=sportChoices().filter(sport=>terms.every(term=>searchText(sport).includes(term)));
-  if (mode==='search' && !query.trim()) sports.unshift('');
-  return sports.length ? sports.map(sport=>
-    `<button type="button" data-sport-choice="${esc(sport)}" aria-pressed="${searchText(selected)===searchText(sport)}">${esc(sport||'Все виды спорта')}</button>`).join('')
-    : `<p class="muted">${mode==='coach'?'Совпадений нет. Можно оставить свой вариант.':'Ничего не найдено. Попробуйте другое название.'}</p>`;
+  const sports=sportChoices().filter(sport=>(mode!=='search'||sport!=='Другое') && terms.every(term=>searchText(sport).includes(term)));
+  const buttons=sports.map(sport=>`<button type="button" data-sport-choice="${esc(sport)}" aria-pressed="${searchText(selected)===searchText(sport)}">${esc(sport)}</button>`).join('');
+  const empty='<p class="muted">'+(mode==='coach'?'Совпадений нет. Можно оставить свой вариант.':'Совпадений нет.')+'</p>';
+  return (buttons||empty)+(mode==='search'?`<button class="other-sport-choice" type="button" data-sport-choice="Другое" aria-pressed="${selected==='Другое'}">Другое</button>`:'');
 }
+
 function sportPicker(mode,selected='') {
   const coach=mode==='coach';
   const id=coach?'coach-sport':'search-sport-query';
@@ -139,7 +134,6 @@ function sportPicker(mode,selected='') {
     <label for="${id}">${coach?'Вид спорта':'Поиск по виду спорта'}</label>
     <input id="${id}" data-sport-query type="search" placeholder="Например, плавание" autocomplete="off"
       ${coach?`name="sport" maxlength="40" required value="${esc(selected)}"`:'maxlength="80"'}>
-    ${coach?'':`<p class="muted sport-selection" role="status">Выбрано: ${esc(selected||'Все виды спорта')}</p>`}
     <div class="sport-options" role="group" aria-label="Варианты спорта">${sportOptions(mode,'',selected)}</div>
   </div>`;
 }
@@ -152,112 +146,33 @@ function trainerCard(coach, source='') {
       <h3><a class="trainer-card-link" href="#trainer/${encodeURIComponent(coach.id)}${source?'/'+source:''}">${esc(coach.name)}</a></h3><p class="muted">${esc(coach.place)} · 60 мин${Number.isFinite(coach.km)?' · '+formatKm.format(coach.km):''}${coach.samplePhoto?' · Пример анкеты':''}</p><p class="trainer-summary">${coach.experience ? esc(coach.experience) : 'Откройте анкету, чтобы посмотреть условия занятий.'}</p></div></article>`;
 }
 function catalogPage() {
-  return `<a class="button page-back" href="/">← На главную</a><div class="row"><h1>Все тренеры</h1><a class="button" href="#search">Найти тренера рядом</a></div>
-    <div class="row"><p id="catalog-count" class="muted" role="status"></p>
-      <div class="catalog-toggle" role="group" aria-label="Вид каталога">
-        <button type="button" data-catalog-mode="list">Список</button>
-        <button type="button" data-catalog-mode="map">Карта</button>
-      </div>
-    </div>
-    <div id="catalog-map" class="map" aria-label="Карта тренеров" hidden></div>
+  return `<a class="button page-back" href="#home">${backIcon} На главную</a><div class="row catalog-heading"><h1>Все тренеры</h1><a class="button" href="#search">Найти тренера рядом</a></div>
+    <div class="catalog-toolbar"><p id="catalog-count" class="muted" role="status"></p></div>
     <div id="catalog-results" class="grid catalog-grid"></div>`;
 }
 function updateCatalog() {
-  const matches = state.coaches;
-  document.querySelector('#catalog-count').textContent = 'Найдено: '+matches.length;
-  const results = document.querySelector('#catalog-results');
-  const box = document.querySelector('#catalog-map');
-  const mapMode = catalogFilter.mode==='map';
-  for (const button of document.querySelectorAll('[data-catalog-mode]')) {
-    button.setAttribute('aria-pressed',String(button.dataset.catalogMode===catalogFilter.mode));
-  }
-  const mappable = matches.filter(({point})=>Array.isArray(point) && point.length===2 && point.every(Number.isFinite));
-  box.hidden = !mapMode || !mappable.length;
-  if (!mapMode || !mappable.length || !yandexReady) {
-    results.hidden = false;
-    results.innerHTML = matches.map(coach=>trainerCard(coach,'catalog')).join('') ||
-      '<p>Опубликованных анкет тренеров пока нет.</p>';
-    if (mapMode && mappable.length && !yandexReady && !box.dataset.loading && !box.dataset.failed) {
-      void showMapWhenReady(box,'catalog').then(ready=>{
-        if (ready && box.isConnected && catalogFilter.mode==='map') updateCatalog();
-      });
-    }
-    return;
-  }
-  results.hidden = true;
-  if (!map) createMap(box,[55.765,37.635],11);
-  map.container.fitToViewport();
-  clearPins();
-  const locations = new Map();
-  for (const coach of mappable) {
-    const key = coach.point.join(',');
-    if (!locations.has(key)) locations.set(key,[]);
-    locations.get(key).push(coach);
-  }
-  const coachLink = coach => '#trainer/'+encodeURIComponent(coach.id)+'/catalog';
-  for (const group of locations.values()) {
-    const coach = group[0];
-    const label = group.length===1 ? coach.name : coach.place+' · '+group.length+' тренера';
-    const popup = group.length>1 ? group.map(item=>`<a class="button map-profile-link" href="${coachLink(item)}">${esc(item.name)}</a>`).join('<br>') : '';
-    addMapPin(coach.point,label,group.length===1?'●':String(group.length),popup,
-      group.length===1 ? ()=>move(coachLink(coach)) : null);
-  }
-  if (locations.size===1) centerMap(matches[0].point,14);
-  else {
-    const points = matches.map(coach=>coach.point);
-    const extent = axis => points.map(point=>point[axis]);
-    map.setBounds([[Math.min(...extent(0)),Math.min(...extent(1))],[Math.max(...extent(0)),Math.max(...extent(1))]],{zoomMargin:35,checkZoomRange:true});
-  }
+  const matches=state.coaches.filter(coach=>!coach.samplePhoto);
+  document.querySelector('#catalog-count').textContent='Найдено: '+matches.length;
+  document.querySelector('#catalog-results').innerHTML=matches.map(coach=>trainerCard(coach,'catalog')).join('')
+    || '<p>Опубликованных анкет тренеров пока нет.</p>';
 }
 
 function landing() {
+  const athlete=state.user?.role==='athlete';
+  const searchURL=athlete?'/account#search':'#search';
   return `<div class="svoy-public-main"><div class="landing-page">
 <section class="hero" aria-labelledby="main-title">
 <div class="hero-content">
 <p class="hero-location"><span aria-hidden="true">●</span> Тренировки в Москве</p>
 <h1 id="main-title">Найди тренера <span>рядом с метро</span></h1>
 <p class="hero-description">Выбери спорт и удобную станцию. Сравни анкеты, стоимость и место занятий, а время обсуди с тренером в чате.</p>
-<div class="actions hero-actions"><a class="btn primary" href="#find">Найти тренера <span aria-hidden="true">↗</span></a><a class="btn subtle" href="/download/app.apk" download>Скачать на Android</a></div>
+<div class="actions hero-actions"><a class="btn primary" href="${searchURL}">Найти тренера <span aria-hidden="true">↗</span></a><a class="btn subtle" href="/download/app.apk" download>Скачать на Android</a></div>
 </div>
-<figure class="hero-media"><img src="/svoy-landing-training.jpg" width="1448" height="1086" alt="Тренер помогает спортсменке выполнять приседание с мячом" fetchpriority="high"></figure>
+<figure class="hero-media"><img src="/svoy-landing-training.webp" width="1448" height="1086" alt="Тренер помогает спортсменке выполнять приседание с мячом" fetchpriority="high"></figure>
 </section>
 <section class="section" id="sports" aria-labelledby="sports-title">
 <div class="section-top"><div><h2 id="sports-title">Выбери свой спорт</h2><p>Нажми на фотографию, чтобы открыть подборку.</p></div></div>
-<div class="sport-gallery" id="sport-gallery"></div>
-</section>
-<section class="section coach-showcase" aria-labelledby="showcase-title">
-<div class="section-top"><div><h2 id="showcase-title">Тренеры рядом</h2></div></div>
-<div class="carousel-stage" id="carousel-stage" role="group" aria-label="Карусель тренеров"></div>
-
-</section>
-<section class="section" id="find" aria-labelledby="coaches-title">
-<div class="section-top"><div><h2 id="coaches-title">Найти тренера в Москве</h2><p>Укажи станцию метро и сколько километров готов проехать.</p></div></div>
-<form class="web-filters search-filters" id="web-filters">
-<div class="station-field">
-<label for="sport-input">Вид спорта</label>
-<input id="sport-input" name="sport" placeholder="Например, бокс" autocomplete="off" aria-controls="sport-options" aria-expanded="false">
-<div id="sport-options" class="metro-options" hidden></div>
-</div>
-<div class="station-field">
-<label for="metro-input">Станция метро</label>
-<input id="metro-input" name="metro" placeholder="Например, Динамо" autocomplete="off" aria-controls="metro-options" aria-expanded="false">
-<div id="metro-options" class="metro-options" hidden></div>
-</div>
-<fieldset class="radius"><legend>Радиус поиска</legend><div class="radius-options">
-<label><input name="radius" type="radio" value="1"><span>1 км</span></label>
-<label><input name="radius" type="radio" value="3" checked><span>3 км</span></label>
-<label><input name="radius" type="radio" value="5"><span>5 км</span></label>
-<label><input name="radius" type="radio" value="10"><span>10 км</span></label>
-</div></fieldset>
-<button class="btn primary">Показать тренеров</button>
-</form>
-<section class="search-map" aria-label="Зона поиска">
-<div class="map-bar"><div><h3 id="map-station">Зона поиска</h3><p class="note" id="map-caption">Выбери станцию метро, чтобы увидеть радиус.</p></div>
-<a class="btn soft" id="google-link" href="https://www.google.com/maps/search/?api=1&amp;query=Москва" target="_blank" rel="noopener">Открыть Google Карты ↗</a></div>
-<canvas id="radius-map" role="img" aria-label="Схема радиуса вокруг выбранной станции метро" hidden></canvas>
-</section>
-<div class="section-top results-heading"><div><h3>Тренеры</h3><p class="note" id="web-search-status" role="status"></p></div></div>
-<div class="coaches" id="coaches"></div>
+${sportGallery(athlete?'/account#search/sport/':'#search/sport/')}
 </section>
 <section class="section how" id="how">
 <div class="section-top"><h2>Как это работает</h2></div>
@@ -269,7 +184,7 @@ function landing() {
 </section>
 <section class="section coach-callout" aria-labelledby="coach-title">
 <div><h2 id="coach-title">Тренируешь в Москве?</h2><p>Заполни анкету, укажи спорт и станцию метро. После проверки она появится в поиске.</p></div>
-<a class="btn soft" href="#android">Приложение для тренеров</a>
+<a class="btn soft" href="https://coach.svtp.duckdns.org/">Сайт для тренеров</a>
 </section>
 <section class="section download-section" id="android">
 <div><h2>Свой темп на Android</h2><p>Ищи тренера, договаривайся о занятиях и смотри расписание в одном приложении.</p><small>APK · Android 8.0 и новее</small></div>
@@ -280,293 +195,22 @@ function landing() {
 <details><summary>Как считается радиус?</summary><p>По расстоянию по прямой от выбранной станции до станции тренера. Время в пути зависит от маршрута.</p></details>
 <details><summary>Можно искать тренера без аккаунта?</summary><p>Да, поиск и просмотр анкет доступны без входа. Для переписки понадобится аккаунт.</p></details>
 <details><summary>Тренеру нужно отдельное приложение?</summary><p>Нет. При входе в «Свой темп» выбери роль тренера или спортсмена.</p></details>
-</section><footer class="footer"><div class="footer-inner"><strong>Свой темп</strong><a href="#find">Поиск тренера</a><a href="#android">Android</a></div></footer></div></div>`;
+</section><footer class="footer"><div class="footer-inner"><a class="footer-brand" href="/">Свой темп</a><nav aria-label="Ссылки внизу страницы"><a href="${searchURL}">Поиск тренера</a><a href="https://coach.svtp.duckdns.org/">Тренерам</a><a href="#android">Android</a></nav></div></footer></div></div>`;
 }
+function sportGallery(base) {
+  return `<div class="sport-gallery" id="sport-gallery">${['Бокс','Плавание','Каратэ','Борьба','Фитнес','Теннис'].map((sport,i)=>
+    `<a class="sport-tile" href="${base}${encodeURIComponent(sport)}" data-sport="${sport}"><span class="sport-image" style="--tile-x:${i%2*100}%;--tile-y:${Math.floor(i/2)*50}%"></span><strong>${sport}</strong></a>`).join('')}</div>`;
+}
+const backIcon='<svg class="back-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>';
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let screenTransition;
 function animateScreen(element) {
   screenTransition?.cancel();
-  if (reducedMotion.matches) return;
+  if (limitMotion || reducedMotion.matches) return;
   screenTransition=element.animate([
     {opacity:.72,transform:'translateY(7px)'},
     {opacity:1,transform:'translateY(0)'},
-  ],{duration:240,easing:'cubic-bezier(.42,0,.24,1)'});
-}
-const landingFilters={sport:'',metro:null,radius:3};
-let stopPublicLanding;
-function setupPublicLanding() {
- const trainers=state.coaches.filter(coach=>!coach.samplePhoto);
-const webForm=document.querySelector('#web-filters');
-const sports=sportChoices();
-const sportInput=webForm.elements.sport;
-const sportList=document.querySelector('#sport-options');
-const metroInput=webForm.elements.metro;
-const stationList=document.querySelector('#metro-options');
-const googleLink=document.querySelector('#google-link');
-const mapStation=document.querySelector('#map-station');
-const mapCaption=document.querySelector('#map-caption');
-const canvas=document.querySelector('#radius-map');
-const context=canvas.getContext('2d');
-const normalize=text=>text.trim().toLocaleLowerCase('ru').replaceAll('ё','е');
-const stationLabel=station=>station[0]+' · '+station[3];
-const coordinateByName=new Map();
-for(const station of metroStations){
- const key=normalize(station[0]);
- if(!coordinateByName.has(key))coordinateByName.set(key,station);
-}
-let station=landingFilters.metro;
-sportInput.value=landingFilters.sport;
-metroInput.value=station?stationLabel(station):'';
-webForm.elements.radius.value=String(landingFilters.radius);
-const radius=()=>Number(webForm.elements.radius.value);
-const toRad=value=>value*Math.PI/180;
-function distance(from,to){
- const dLat=toRad(to[1]-from[1]),dLon=toRad(to[2]-from[2]);
- const a=Math.sin(dLat/2)**2+Math.cos(toRad(from[1]))*Math.cos(toRad(to[1]))*Math.sin(dLon/2)**2;
- return 12742*Math.asin(Math.sqrt(Math.min(1,a)));
-}
-function drawRadius(){
- if(canvas.hidden)return;
- const width=canvas.clientWidth,height=canvas.clientHeight;
- const scale=Math.min(2,window.devicePixelRatio||1);
- canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
- context.setTransform(scale,0,0,scale,0,0);
- context.fillStyle='#f0f5ff';context.fillRect(0,0,width,height);
- context.strokeStyle='#dbe6f8';context.lineWidth=1;
- for(let x=0;x<width;x+=26){context.beginPath();context.moveTo(x,0);context.lineTo(x,height);context.stroke();}
- for(let y=0;y<height;y+=26){context.beginPath();context.moveTo(0,y);context.lineTo(width,y);context.stroke();}
- if(!station)return;
- const x=width/2,y=height/2,ring=Math.min(width,height)*.4,km=radius();
- const dot=(px,py,size,fill)=>{
-  context.beginPath();context.arc(px,py,size,0,Math.PI*2);context.fillStyle=fill;context.fill();
- };
- dot(x,y,ring,'#d7e4ff');
- context.strokeStyle='#3c69d8';context.lineWidth=2;context.stroke();
- for(const target of metroStations){
-  if(distance(station,target)>km)continue;
-  const dx=(target[2]-station[2])*111.195*Math.cos(toRad(station[1]))*ring/km;
-  const dy=(target[1]-station[1])*111.195*ring/km;
-  dot(x+dx,y-dy,2.5,'#718ab9');
- }
- for(const trainer of trainers){
-  const target=trainer.point?.length===2?[null,...trainer.point]:coordinateByName.get(normalize(trainer.place));
-  if(!target)continue;
-  if(!matchesSport(trainer.sport))continue;
-  if(distance(station,target)>km)continue;
-  const dx=(target[2]-station[2])*111.195*Math.cos(toRad(station[1]))*ring/km;
-  const dy=(target[1]-station[1])*111.195*ring/km;
-  dot(x+dx,y-dy,5,'#1748d8');
- }
- dot(x,y,9,'#fff');dot(x,y,5,'#1748d8');
-}
-function updateMap(){
- mapStation.textContent=station?'м. '+station[0]:'Зона поиска';
- mapCaption.textContent=station?'Радиус '+radius()+' км · по прямой':'Выбери станцию метро, чтобы увидеть радиус.';
- canvas.hidden=!station;
- const query=station?station[1]+','+station[2]:'Москва';
- googleLink.href=mapsURL(query);
- if(station)drawRadius();
-}
-function mapsURL(query){
- return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(query);
-}
-function matchesSport(sport){
- return normalize(sport).includes(normalize(sportInput.value));
-}
-function chooseStation(value){
- station=value;
- metroInput.value=stationLabel(station);
- metroInput.setCustomValidity('');
- renderWebSearch();
-}
-function setupPicker(input,list,matches,details,choose,onInput){
- const field=input.closest('.station-field');
- function hide(){
-  list.hidden=true;
-  input.setAttribute('aria-expanded','false');
- }
- function show(){
-  list.replaceChildren();
-  for(const item of matches(input.value)){
-   const data=details(item);
-   const button=document.createElement('button');
-   button.type='button';
-   if(data.color){
-    const dot=document.createElement('span');
-    dot.className='line-dot';
-    if(/^[\da-f]{6}$/i.test(data.color))dot.style.backgroundColor='#'+data.color;
-    button.append(dot);
-   }
-   const copy=document.createElement('span');
-   const name=document.createElement('strong');
-   name.textContent=data.title;
-   copy.append(name);
-   if(data.line){
-    const line=document.createElement('small');
-    line.textContent=data.line;
-    copy.append(line);
-   }
-   button.append(copy);
-   button.onclick=()=>{choose(item);hide();};
-   list.append(button);
-  }
-  if(!list.children.length){
-   const empty=document.createElement('p');
-   empty.textContent='Ничего не найдено';
-   list.append(empty);
-  }
-  list.hidden=false;
-  input.setAttribute('aria-expanded','true');
- }
- input.addEventListener('focus',show);
- input.addEventListener('input',()=>{
-  input.setCustomValidity('');
-  onInput();
-  show();
- });
- field.addEventListener('keydown',event=>{
-  if(event.key==='Escape'){hide();return;}
-  if(event.key!=='ArrowDown'&&event.key!=='ArrowUp')return;
-  if(list.hidden)show();
-  const buttons=[...list.querySelectorAll('button')];
-  if(!buttons.length)return;
-  event.preventDefault();
-  const current=buttons.indexOf(document.activeElement);
-  const next=event.key==='ArrowDown'?current+1:current<0?buttons.length-1:current-1;
-  (buttons[next]||input).focus();
- });
- field.addEventListener('focusout',event=>{
-  if(!field.contains(event.relatedTarget))hide();
- });
- return hide;
-}
-const closeSport=setupPicker(sportInput,sportList,
- value=>['',...sports.filter(sport=>normalize(sport).includes(normalize(value)))],
- sport=>({title:sport||'Все виды спорта'}),
- sport=>{sportInput.value=sport;renderWebSearch();},renderWebSearch);
-const closeMetro=setupPicker(metroInput,stationList,
- value=>{
-  const query=normalize(value.split(' · ')[0]);
-  return metroStations.filter(item=>normalize(item[0]).includes(query))
-   .sort((a,b)=>Number(normalize(b[0]).startsWith(query))-Number(normalize(a[0]).startsWith(query))).slice(0,20);
- },
- item=>({title:item[0],line:item[3],color:item[4]}),chooseStation,
- ()=>{if(!metroInput.value.trim()){station=null;renderWebSearch();}});
-const resize=new ResizeObserver(drawRadius);
-resize.observe(canvas);
-webForm.addEventListener('change',event=>{
- if(event.target.name==='radius'||event.target.name==='sport')renderWebSearch();
-});
-const webStatus=document.querySelector('#web-search-status');
-const webCards=document.querySelector('#coaches');
-function renderWebSearch(){
- landingFilters.sport=sportInput.value;
- landingFilters.metro=station;
- landingFilters.radius=radius();
- const results=trainers.map(t=>{
-  const target=t.point?.length===2?[null,...t.point]:coordinateByName.get(normalize(t.place));
-  return {trainer:t,km:station?(target?distance(station,target):Infinity):null};
- })
-  .filter(({trainer,km})=>matchesSport(trainer.sport)&&(km===null||km<=radius()))
-  .sort((a,b)=>(a.km??0)-(b.km??0));
- webStatus.textContent=results.length?'Найдено: '+results.length:'По этим параметрам тренеров нет. Измени станцию или радиус.';
- webCards.innerHTML=results.map(({trainer,km})=>trainerCard({...trainer,km:km??undefined},'landing')).join('');
- updateMap();
-}
-webForm.addEventListener('submit',event=>{
- event.preventDefault();
- const name=normalize(metroInput.value);
- if(name&&(!station||normalize(stationLabel(station))!==name)){
-  const found=metroStations.find(s=>normalize(stationLabel(s))===name||normalize(s[0])===name);
-  if(!found){metroInput.setCustomValidity('Выбери станцию из подсказок.');metroInput.reportValidity();return;}
-  chooseStation(found);
- }else renderWebSearch();
- closeSport();
- closeMetro();
-});
-const gallery=document.querySelector('#sport-gallery');
-const gallerySports=['Бокс','Плавание','Каратэ','Борьба','Фитнес','Теннис'];
-gallery.innerHTML=gallerySports.map((sport,i)=>`<a class="sport-tile" href="#find" data-sport="${sport}"><span class="sport-image" style="--tile-x:${i%2*100}%;--tile-y:${Math.floor(i/2)*50}%"></span><strong>${sport}</strong></a>`).join('');
-gallery.addEventListener('click',event=>{
- const tile=event.target.closest('[data-sport]');
- if(!tile)return;
- event.preventDefault();
- sportInput.value=tile.dataset.sport;
- renderWebSearch();
- document.querySelector('#find').scrollIntoView();
-});
-
-const stage=document.querySelector('#carousel-stage');
-const motion=matchMedia('(prefers-reduced-motion: reduce)');
-let current=0, visible=false, timer;
-const cards=trainers.map((t,i)=>{
- const card=document.createElement('a');
- card.href='#trainer/'+encodeURIComponent(t.id)+'/landing';
- card.className='carousel-card';
- card.setAttribute('aria-label','Открыть анкету: '+t.name);
- const photo=t.hasPhoto?'/photo/'+encodeURIComponent(t.id):'/app-icon-192.png';
- card.innerHTML=`<img src="${photo}" alt="" loading="lazy"><span class="carousel-copy"><strong>${esc(t.name)}</strong><small>${esc(t.sport)} · м. ${esc(t.place)}</small></span>`;
- card.onclick=event=>{
-  if(i!==current){event.preventDefault();setCoach(i,true);}
- };
- stage.append(card);
- return card;
-});
-function paintCarousel(){
- cards.forEach((card,i)=>{
-  let offset=(i-current+cards.length)%cards.length;
-  if(offset>cards.length/2)offset-=cards.length;
-  const depth=Math.abs(offset);
-  card.style.setProperty('--shift',offset);
-  card.style.setProperty('--size',1-depth*.15);
-  card.style.setProperty('--tilt',offset*-17+'deg');
-  card.style.zIndex=String(4-depth);
-  card.dataset.depth=String(depth);
-  card.tabIndex=depth===0?0:-1;
-  if(depth===0)card.setAttribute('aria-current','true');
-  else card.removeAttribute('aria-current');
- });
-}
-function syncCarousel(){
- clearInterval(timer);
- if(cards.length>1&&!motion.matches&&visible&&!document.hidden)timer=setInterval(()=>{
-  if(!stage.contains(document.activeElement))setCoach(current+1,false);
- },3000);
-}
-function setCoach(index,manual){
- if(!cards.length)return;
- current=(index+cards.length)%cards.length;
- paintCarousel();
- if(manual)syncCarousel();
-}
-stage.addEventListener('keydown',event=>{
- if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
- event.preventDefault();
- setCoach(current+(event.key==='ArrowRight'?1:-1),true);
- cards[current]?.focus({preventScroll:true});
-});
-let touchX=null;
-stage.addEventListener('touchstart',event=>{touchX=event.changedTouches[0].clientX;},{passive:true});
-stage.addEventListener('touchend',event=>{
- if(touchX===null)return;
- const delta=event.changedTouches[0].clientX-touchX;
- touchX=null;
- if(Math.abs(delta)>35)setCoach(current+(delta<0?1:-1),true);
-},{passive:true});
-const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;syncCarousel();},{threshold:.2});
-observer.observe(stage);
-document.addEventListener('visibilitychange',syncCarousel);
-motion.addEventListener('change',syncCarousel);
-paintCarousel();
-if(!cards.length){stage.classList.add('carousel-empty');stage.textContent='Одобренные анкеты появятся здесь после публикации.';}
-renderWebSearch();
-return ()=>{
- clearInterval(timer);
- observer.disconnect();
- resize.disconnect();
- document.removeEventListener('visibilitychange',syncCarousel);
- motion.removeEventListener('change',syncCarousel);
-};
+  ],{duration:290,easing:'cubic-bezier(.2,0,0,1)'});
 }
 function coachCertificateLinks(coach) {
   const count=coach?.certificatePhotoCount??(coach?.hasCertificate?1:0);
@@ -574,20 +218,6 @@ function coachCertificateLinks(coach) {
     const href=`/certificate/${encodeURIComponent(coach.id)}/${index}`;
     return `<a class="certificate-link" href="${href}" target="_blank" rel="noopener"><img src="${href}" alt="Документ ${index+1}" loading="lazy"><span>Открыть документ ${index+1} ↗</span></a>`;
   }).join('');
-}
-function coachTrainingLocation(coach) {
-  const point=coach.trainingPoint||coach.point;
-  if (!Array.isArray(point)||point.length!==2||!point.every(Number.isFinite)) return '';
-  const position=point.join(',');
-  const embedKey=state.googleMapsEmbedKey;
-  const embed=embedKey?new URLSearchParams({key:embedKey,q:position,zoom:'16'}):null;
-  const map=new URLSearchParams({api:'1',query:position});
-  const route=new URLSearchParams({api:'1',destination:position});
-  return `<section class="trainer-map-section"><h3>Где проходят занятия</h3>
-    <p class="muted">${coach.trainingPoint?'Точка места занятий':'Ориентир — ближайшая станция метро'}</p>
-    ${embed?`<iframe class="trainer-embedded-map" title="Место занятий на Google Картах" src="https://www.google.com/maps/embed/v1/place?${esc(embed.toString())}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>`:''}
-    <div class="location-tools"><a class="button" href="https://www.google.com/maps/search/?${esc(map.toString())}" target="_blank" rel="noopener">Google Карты ↗</a>
-    <a class="button" href="https://www.google.com/maps/dir/?${esc(route.toString())}" target="_blank" rel="noopener">Построить маршрут ↗</a></div></section>`;
 }
 function coachResumeDetails(coach) {
   return `<div class="trainer-facts"><span>м. ${esc(coach.place)}</span><strong>${money(coach.price)} <small>за 60 мин</small></strong></div>
@@ -599,7 +229,7 @@ function coachResumeDetails(coach) {
     ${coach.workHistory?`<dt>Места работы и обучение</dt><dd>${esc(coach.workHistory)}</dd>`:''}
     ${coach.certificates||coach.hasCertificate?`<dt>Грамоты и сертификаты</dt><dd>${esc(coach.certificates||'')}
       ${coach.hasCertificate?`<div class="trainer-certificates">${coachCertificateLinks(coach)}</div>`:''}</dd>`:''}
-    </dl>${coachTrainingLocation(coach)}`;
+    </dl>`;
 }
 function trainerPage(id, from, sourceId, sourceTab) {
   const coach = coachApp && state.ownCoach?.id===id ? state.ownCoach : state.coaches.find(item=>item.id===id);
@@ -608,29 +238,93 @@ function trainerPage(id, from, sourceId, sourceTab) {
   const photo = coach.hasPhoto ? '/photo/'+encodeURIComponent(coach.id) : coach.samplePhoto;
   const destination = state.user?.role==='athlete' ? '#book/'
     : state.account ? '#settings/' : '/auth/start?coach=';
-  const back = from==='draft' ? '#new-request/trainers' : from==='request' && sourceId ? '#request/'+encodeURIComponent(sourceId)+(sourceTab==='trainers'?'/trainers':'/offers') : from==='catalog' ? '#catalog' : from==='landing' ? '#find' : from==='search' ? '#search/results' : state.user?.role==='athlete' ? '#search' : state.account ? '#cabinet' : '#trainers';
-  return `${ownProfile?`<div class="coach-profile-heading"><div><h2>Моя анкета</h2><p class="muted">Так её видят спортсмены.</p></div><a class="button primary" href="#edit-profile">Редактировать</a></div>`:`<a class="button page-back" href="${back}"><span aria-hidden="true">←</span> Назад</a>`}<article class="trainer-profile">
+  const back = from==='draft' ? '#new-request/trainers' : from==='request' && sourceId ? '#request/'+encodeURIComponent(sourceId)+(sourceTab==='trainers'?'/trainers':'/offers') : from==='catalog' ? '#catalog' : from==='landing' ? '#search' : from==='search' ? '#search/results' : state.user?.role==='athlete' ? '#search' : state.account ? '#cabinet' : '#trainers';
+  return `${ownProfile?`<div class="coach-profile-heading"><div><h2>Моя анкета</h2><p class="muted">Так её видят спортсмены.</p></div><a class="button primary" href="#edit-profile">Редактировать</a></div>`:`<a class="button page-back" href="${back}">${backIcon} Назад</a>`}<article class="trainer-profile">
     ${photo?`<img class="trainer-portrait" src="${photo}" alt="Фото профиля">`:''}
     <div><span class="tag">${esc(coach.sport)}</span><h1>${esc(coach.name)}</h1>
     ${coach.samplePhoto?'<p class="muted">Пример анкеты</p>':`<p class="muted">${presenceLabel(coach.lastSeen)}</p>`}
     ${coachResumeDetails(coach)}
-    ${ownProfile||state.account?.ownCoachId===coach.id?'':`<div class="location-tools"><a class="button primary" href="${destination}${encodeURIComponent(coach.id)}">Записаться</a>
+    ${ownProfile||state.account?.ownCoachId===coach.id?'':`<div class="location-tools trainer-actions"><a class="button primary" href="${destination}${encodeURIComponent(coach.id)}">Записаться</a>
       ${coach.samplePhoto?'':`<a class="button" href="${state.user?.role==='athlete'?accountHref('chat/'):'/auth/start?chat=1&amp;coach='}${encodeURIComponent(coach.id)}">Написать</a>`}</div>`}
     ${!state.account&&!state.user?'<p class="muted">После входа или регистрации вы вернётесь к записи.</p>':''}</div></article>`;
 }
+/* Lucide scan-face and images icons. https://lucide.dev/license
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+*/
+function athleteAvatar(hasPhoto) {
+  return `<div class="athlete-avatar-edit">
+    ${hasPhoto?'<img src="/api/athlete/photo" alt="Фото профиля">':athleteAvatarFallback()}
+    <button type="button" class="athlete-avatar-plus" data-avatar-options aria-expanded="false" aria-controls="avatar-source-actions" aria-label="Изменить фото">+</button>
+  </div>
+  <div class="avatar-source-actions" id="avatar-source-actions" hidden>
+    <button type="button" data-avatar-gallery><span class="avatar-source-circle"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16" /> <path d="M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2" /> <circle cx="13" cy="7" r="1" fill="currentColor" /> <rect x="8" y="2" width="14" height="14" rx="2" /> </svg></span><span>Добавить из галереи</span></button>
+    <button type="button" data-avatar-camera><span class="avatar-source-circle"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 7V5a2 2 0 0 1 2-2h2" /> <path d="M17 3h2a2 2 0 0 1 2 2v2" /> <path d="M21 17v2a2 2 0 0 1-2 2h-2" /> <path d="M7 21H5a2 2 0 0 1-2-2v-2" /> <path d="M8 14s1.5 2 4 2 4-2 4-2" /> <path d="M9 9h.01" /> <path d="M15 9h.01" /> </svg></span><span>Сделать фото</span></button>
+  </div>
+  <input id="athlete-photo" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+  ${hasPhoto?'<button type="button" class="athlete-avatar-remove" data-remove-athlete-photo>Удалить фото</button>':''}`;
+}
+function profileActions() {
+  return `<section class="profile-account-actions"><h2>Управление аккаунтом</h2>
+    <div class="profile-session-actions"><button type="button" data-logout>Выйти из аккаунта</button></div>
+    <div class="profile-danger-actions"><a class="button" href="${accountHref('chat/support/delete-account')}">Запросить удаление аккаунта</a></div>
+    <p class="muted">Запрос на удаление откроет чат с поддержкой.</p></section>`;
+}
+
 function athleteProfile() {
-  const {name,firstName,lastName,patronymic,hasAthletePhoto,goal,preferredMetro}=state.user;
+  const {name,firstName,lastName,patronymic,hasAthletePhoto,preferredMetro,preferredMetroLine}=state.user;
   const [given='',...family]=name.trim().split(/\s+/);
-  const metros=[...new Set(metroStations.map(([name])=>name))];
-  return `<article class="profile-sheet"><h1 style="font-size:2rem">Профиль спортсмена</h1><p class="muted profile-id">ID профиля: ${esc(state.user.profileNumber??"—")}</p>
-   <div class="avatar">${hasAthletePhoto?'<img src="/api/athlete/photo" alt="Фото профиля">':athleteAvatarFallback()}</div>
-   <form data-form="athlete"><label>Имя<input name="firstName" autocomplete="given-name" maxlength="60" required value="${esc(firstName || given)}"></label>
+  return `<article class="profile-sheet athlete-profile-sheet"><h1>Профиль спортсмена</h1><p class="muted profile-id">ID профиля: ${esc(state.user.profileNumber??"—")}</p>
+   <div class="athlete-avatar-tools">${athleteAvatar(hasAthletePhoto)}</div>
+   <p class="muted" data-athlete-photo-status role="status"></p>
+   <dialog class="avatar-camera-dialog" aria-label="Фото профиля"><h2>Фото профиля</h2><div class="camera-view"><video autoplay muted playsinline></video><span class="camera-guide" aria-hidden="true"></span></div>
+   <p data-camera-status role="status"></p><div class="camera-controls">
+   <button type="button" data-camera-cancel>Отмена</button><button type="button" class="primary camera-shutter" aria-label="Сделать фото" data-camera-capture data-athlete-capture disabled></button></div></dialog>
+   <form data-form="athlete"><div class="athlete-names">
    <label>Фамилия<input name="lastName" autocomplete="family-name" maxlength="60" required value="${esc(lastName || family.join(' '))}"></label>
-   <label>Отчество<input name="patronymic" autocomplete="additional-name" maxlength="60" value="${esc(patronymic || '')}"></label>
-   <label>Цель тренировок<textarea name="goal" rows="3" maxlength="240" placeholder="Например, научиться плавать">${esc(goal||'')}</textarea></label>
-   <label>Удобное метро<select name="preferredMetro"><option value="">Не выбрано</option>${metros.map(metro=>`<option value="${esc(metro)}" ${metro===preferredMetro?'selected':''}>${esc(metro)}</option>`).join('')}</select></label>
-   <button class="primary">Сохранить профиль</button></form>
-   <div class="location-tools"><a class="button" href="${workspaceUrl}#profile">Способы входа</a><button type="button" data-logout>Выйти</button></div></article>`;
+   <label>Имя<input name="firstName" autocomplete="given-name" maxlength="60" required value="${esc(firstName || given)}"></label>
+   <label>Отчество<input name="patronymic" autocomplete="additional-name" maxlength="60" value="${esc(patronymic || '')}"></label></div>
+   <button type="button" class="athlete-metro" data-open-athlete-metro aria-haspopup="dialog">Удобное метро <span data-athlete-metro-label>${esc([preferredMetro,preferredMetroLine].filter(Boolean).join(' · ')||'Не выбрано')}</span></button>
+   <dialog class="athlete-metro-dialog" aria-labelledby="athlete-metro-title">
+     <h2 id="athlete-metro-title" tabindex="-1" autofocus>Удобное метро</h2>
+     <label for="athlete-metro-query">Поиск станции метро</label>
+     <input id="athlete-metro-query" type="search" autocomplete="off" placeholder="Например, Косино">
+     <input type="hidden" name="preferredMetro" value="${esc(preferredMetro||'')}"><input type="hidden" name="preferredMetroLine" value="${esc(preferredMetroLine||'')}">
+     <div class="metro-options" data-athlete-metro-options></div>
+     <div class="metro-picker-actions"><button type="button" data-cancel-athlete-metro>Отменить</button><button type="button" class="primary" data-confirm-athlete-metro>Выбрать</button></div>
+   </dialog>
+   <div class="profile-save-row"><button type="submit" class="primary">Сохранить профиль</button></div></form><section class="account-methods" data-profile-sign-in aria-busy="true"><h2>Способы входа</h2><p class="muted" role="status">Загружаем способы входа…</p></section>${profileActions()}</article>`;
+}
+async function saveAthleteAvatar(control, file, portrait) {
+  const sheet=control.closest('.athlete-profile-sheet');
+  const status=sheet.querySelector('[data-athlete-photo-status]');
+  const tools=sheet.querySelector('.athlete-avatar-tools');
+  if (tools.hasAttribute('inert')) return;
+  tools.inert=true;
+  status.textContent='Сохраняем фото…';
+  try {
+    await api('athlete/photo',{photo:portrait||(file?await encodePhoto(file):'')});
+    state.user.hasAthletePhoto=!!(file||portrait);
+    tools.innerHTML=athleteAvatar(state.user.hasAthletePhoto);
+    tools.querySelector('[data-avatar-options]').focus({preventScroll:true});
+    status.textContent=state.user.hasAthletePhoto?'Фото обновлено.':'Фото удалено.';
+  } catch(error) {
+    status.textContent=error.message;
+    if (file) control.value='';
+  } finally { tools.inert=false; }
 }
 function chooseRole(coachId) {
   const role=coachApp?'coach':'athlete';
@@ -641,19 +335,62 @@ function chooseRole(coachId) {
     <button class="primary" data-choose-role="${role}">${has?'Открыть кабинет':coachApp?'Заполнить анкету':'Создать профиль'}</button></section>`;
 }
 function coachHome() {
-  return `<section class="coach-intro"><div><h1>Тренируйте.<br>Находите учеников.</h1><p>Расскажите о специализации, укажите цену и откликайтесь на заявки спортсменов.</p>
-    <div class="location-tools"><a href="/auth/start" class="button primary">Войти в кабинет</a><a href="/auth/start?mode=register" class="button">Создать аккаунт</a></div></div>
-    <div class="stack coach-preview"><article><h2>Публичная анкета</h2><p>Фото, специализация, навыки и стоимость занятия.</p></article><article><h2>Заявки спортсменов</h2><p>Выберите подходящую заявку и предложите время и цену.</p></article></div></section>`;
+  return `<div class="coach-landing">
+    <section class="coach-landing-hero" aria-labelledby="coach-landing-title">
+      <div class="coach-landing-copy">
+        <h1 id="coach-landing-title">Ваши тренировки.<br><em>Ваши условия.</em></h1>
+        <p>Спортсмены находят вас по виду спорта и метро. Вы согласовываете время и стоимость занятия в кабинете.</p>
+        <div class="coach-landing-actions">
+          <a href="/auth/start?mode=register" class="button primary">Создать анкету</a>
+          <a href="/auth/start" class="button">Войти в кабинет</a>
+        </div>
+      </div>
+      <img src="/coach-landing-strength.webp" alt="Тренер помогает спортсменке выполнить жим ногами" fetchpriority="high">
+    </section>
+    <section class="coach-landing-process" aria-labelledby="coach-landing-steps">
+      <h2 id="coach-landing-steps">Как начать</h2>
+      <ol class="coach-landing-steps">
+        <li><h3>Заполните анкету</h3><p>Добавьте фото, специализацию, стоимость занятия и станцию метро.</p></li>
+        <li><h3>Отправьте на проверку</h3><p>После одобрения анкета появится в поиске у спортсменов.</p></li>
+        <li><h3>Договоритесь о занятии</h3><p>Обсудите детали в чате и подтвердите время тренировки в кабинете.</p></li>
+      </ol>
+    </section>
+    <section class="coach-landing-bottom" aria-labelledby="coach-landing-tools">
+      <img src="/coach-landing-session.webp" width="840" height="560" alt="Тренер объясняет технику упражнения на гребном тренажёре" loading="lazy" decoding="async">
+      <div>
+        <h2 id="coach-landing-tools">Что есть в кабинете</h2>
+        <dl class="coach-landing-tools">
+          <div><dt>Анкета и видимость в поиске</dt><dd>Обновляйте специализацию, стоимость и место занятий. В кабинете видно, опубликована анкета или ещё на проверке.</dd></div>
+          <div><dt>Согласование тренировок</dt><dd>Обсудите детали в чате. Если предложенное время или цена не подходят, отправьте встречное предложение.</dd></div>
+          <div><dt>Расписание и статистика</dt><dd>Смотрите ближайшую подтверждённую тренировку, посещения анкеты и историю занятий.</dd></div>
+        </dl>
+      </div>
+    </section>
+    <section class="coach-landing-faq" aria-labelledby="coach-landing-faq">
+      <h2 id="coach-landing-faq">Частые вопросы</h2>
+      <details><summary>Как спортсмены найдут мою анкету?</summary><p>По виду спорта и станции метро. Анкета появится в результатах после одобрения.</p></details>
+      <details><summary>Кто указывает цену занятия?</summary><p>Вы указываете стоимость 60 минут в анкете. При согласовании конкретной тренировки можно предложить другую цену.</p></details>
+      <details><summary>Можно ли изменить опубликованную анкету?</summary><p>Да. Откройте «Редактировать анкету» в кабинете, внесите изменения и отправьте анкету на проверку.</p></details>
+      <details><summary>Можно загрузить грамоты и сертификаты?</summary><p>Да. В анкету можно добавить до трёх фотографий документов.</p></details>
+      <details><summary>Можно проводить занятия с выездом?</summary><p>Да. Укажите в анкете радиус, в пределах которого готовы выезжать.</p></details>
+      <details><summary>Как войти в кабинет тренера?</summary><p>Войдите через Google или запросите код на подтверждённую почту.</p></details>
+      <details><summary>Что делать, если время тренировки не подходит?</summary><p>Откройте тренировку в кабинете и предложите другое время или цену. Спортсмен сможет ответить на предложение.</p></details>
+    </section>
+    <section class="coach-landing-start" aria-labelledby="coach-start-title">
+      <div><h2 id="coach-start-title">Готовы принимать заявки?</h2><p>Добавьте специализацию, фото и условия занятий.</p></div>
+      <a class="button primary" href="/auth/start?mode=register">Создать анкету</a>
+    </section>
+  </div>`;
 }
 function coachMetroDot(station) {
   const color=/^[0-9a-f]{6}$/i.test(station?.[4]||'')?station[4]:'';
   return color?`<span class="metro-dot" style="--metro-color:#${color}" aria-hidden="true"></span>`:'';
 }
-function coachMetroOptions(query) {
+function coachMetroOptions(query, mode='coach') {
   const words=searchText(query).match(/[\p{L}\p{N}]+/gu)||[];
   const items=metroStations.map((station,index)=>({station,index}))
     .filter(({station})=>words.every(word=>searchText(metroStationLabel(station)).includes(word)));
-  return items.slice(0,20).map(({station,index})=>`<button type="button" class="metro-option" data-coach-station="${index}">
+  return (mode==='athlete'?items:items.slice(0,20)).map(({station,index})=>`<button type="button" class="metro-option" data-${mode}-station="${index}">
     ${coachMetroDot(station)}<span><strong>${esc(station[0])}</strong><small>${esc(station[3]||'')}</small></span></button>`).join('')||
     '<p class="muted">Станция не найдена. Проверьте название.</p>';
 }
@@ -684,15 +421,15 @@ function coachProfile() {
     <img id="photo-preview" ${profile?.hasPhoto?`src="/photo/${profile.id}"`:'hidden'} alt=""><span id="photo-placeholder" ${profile?.hasPhoto?'hidden':''} aria-hidden="true"><span class="portrait-smile"></span></span>
   </button>
   <div><p data-photo-status role="status">${profile?.hasPhoto?'Фото добавлено':'Нажмите на портрет, чтобы открыть камеру'}</p>
-  <button type="button" data-pick-photo>Загрузить из файлов</button>
+  <div class="coach-photo-actions"><button type="button" data-open-camera>Открыть камеру</button><button type="button" data-pick-photo>Загрузить из файлов</button></div>
   <input id="coach-photo" type="file" accept="image/jpeg,image/png,image/webp" hidden aria-hidden="true">
   <p class="muted">JPG, PNG или WebP до 10 МБ.</p></div>
   </div>
   <dialog class="coach-camera-dialog" aria-labelledby="camera-title">
     <h2 id="camera-title">Фото для анкеты</h2><p class="muted">Поместите лицо целиком в круг.</p>
     <div class="camera-view"><video autoplay muted playsinline></video><span class="camera-guide" aria-hidden="true"></span></div>
-    <p data-camera-status role="status"></p><div class="coach-step-actions">
-    <button type="button" data-camera-cancel>Отмена</button><button type="button" class="primary" data-camera-capture disabled>Сделать фото</button></div>
+    <p data-camera-status role="status"></p><div class="camera-controls">
+    <button type="button" data-camera-cancel>Отмена</button><button type="button" class="primary camera-shutter" aria-label="Сделать фото" data-camera-capture disabled></button></div>
   </dialog>
   </section><section class="coach-step" data-coach-step hidden><h2 tabindex="-1">Что вы преподаёте?</h2>${sportPicker('coach',profile?.sport||'')}
   <label>Специализация<input name="specialty" maxlength="80" required placeholder="Например, тренер по боксу для начинающих" value="${esc(profile?.specialty||'')}"></label>
@@ -701,13 +438,6 @@ function coachProfile() {
   <label>Где работали или учились<textarea name="workHistory" maxlength="600" rows="3" required placeholder="Клубы, секции, образование или самостоятельная практика">${esc(profile?.workHistory||'')}</textarea></label></div>
   <label>Опыт работы<textarea name="experience" maxlength="600" rows="4" placeholder="Например, сколько лет вы тренируете и с кем работаете">${esc(profile?.experience||'')}</textarea></label>
   </section><section class="coach-step" data-coach-step hidden><h2 tabindex="-1">Условия занятий</h2>${coachMetroPicker(profile)}
-  <fieldset class="training-point-fields"><legend>Точка места занятий</legend>
-    <div class="grid"><label>Широта<input name="trainingLatitude" type="number" step="any" min="-90" max="90" value="${profile?.trainingPoint?.[0]??''}"></label>
-    <label>Долгота<input name="trainingLongitude" type="number" step="any" min="-180" max="180" value="${profile?.trainingPoint?.[1]??''}"></label></div>
-    <div class="location-tools"><a class="button" href="https://www.google.com/maps/@?api=1&amp;map_action=map&amp;center=55.7558%2C37.6176&amp;zoom=12" target="_blank" rel="noopener">Выбрать точку в Google Картах ↗</a>
-    <button type="button" data-use-training-location>Взять моё текущее место</button></div>
-    <p class="muted" data-training-location-status role="status">Введите координаты точки из карты или укажите своё текущее место.</p>
-  </fieldset>
   <label>Цена за 60 минут, ₽<input type="number" name="price" min="0" max="100000" required value="${profile?.price??''}"></label>
   <label>Радиус выезда, км (0 — без выезда)<input type="number" name="travel" min="0" max="25" required value="${profile?.travel??0}"></label>
   </section><section class="coach-step" data-coach-step hidden><h2 tabindex="-1">Грамоты и сертификаты</h2>
@@ -719,57 +449,13 @@ function coachProfile() {
   ${profile?.hasCertificate?`<div class="trainer-certificates">${coachCertificateLinks(profile)}</div>`: ''}
   </section><div class="coach-step-actions">${required?'':'<a class="button" href="#home">Отмена</a>'}<button type="button" data-coach-back hidden>Назад</button><button type="button" class="primary" data-coach-next>Далее</button><button type="submit" class="primary" data-coach-save hidden>${'Отправить на проверку'}</button></div></form></article>`;
 }
-function createMap(box, center, zoom) {
-  map = new ymaps.Map(box,{center,zoom,controls:['zoomControl']},{suppressMapOpenBlock:true});
-  pins = new ymaps.GeoObjectCollection();
-  map.geoObjects.add(pins);
-  const currentMap = map;
-  mapResize = new ResizeObserver(()=>{
-    if (map===currentMap && box.clientWidth && box.clientHeight) currentMap.container.fitToViewport();
+function setSearchPoint(point,station) {
+  Object.assign(filter,{progress:1,center:point,station,located:false,confirmed:false,pendingSignIn:false});
+  document.querySelectorAll('[data-metro-station]').forEach(button=>{
+    button.setAttribute('aria-pressed',String(button.dataset.metroStation===station));
   });
-  mapResize.observe(box);
-}
-function clearPins() {
-  pins.removeAll();
-}
-function addMapPin(point,label,glyph,popup,onClick) {
-  const marker = new ymaps.Placemark(point,{hintContent:esc(label),iconContent:glyph,balloonContent:popup},
-    {preset:'islands#blueStretchyIcon',openBalloonOnClick:!!popup});
-  if (onClick) marker.events.add('click',onClick);
-  pins.add(marker);
-}
-function centerMap(point,zoom) {
-  map?.setCenter(point,zoom);
-}
-function toggleMapPick(active) {
-  const button = document.querySelector('[data-pick-map-point]');
-  button.setAttribute('aria-pressed',String(active));
-  button.textContent = active ? 'Отменить выбор' : 'Выбрать точку на карте';
-  document.querySelector('#map-pick-hint').hidden = !active;
-}
-function setSearchPoint(point,station,message) {
-  Object.assign(filter,{center:point,station,locationStatus:message,located:false,confirmed:false,pendingSignIn:false});
-  const picker=document.querySelector('#metro-picker');
-  picker.querySelector('[data-metro-label]').textContent=station===''?'Выбрать станцию метро':metroStationLabel(metroStations[Number(station)]);
-  picker.open=false;
-  document.querySelectorAll('[data-metro-station][aria-pressed=true]').forEach(button=>button.setAttribute('aria-pressed','false'));
-  toggleMapPick(false);
   rememberArea();
-  if (point) frameSearchArea(); else centerMap([55.765,37.635],11);
   updateSearch();
-}
-async function setupMap() {
-  const box = document.querySelector('#map');
-  if (box.dataset.loading || !await showMapWhenReady(box,'search')) return;
-  document.querySelector('[data-pick-map-point]').disabled=false;
-  createMap(box,filter.center || [55.765,37.635],filter.center?13:11);
-  map.events.add('click',pickSearchPoint);
-  frameSearchArea();
-  updateSearch();
-}
-function pickSearchPoint(event) {
-  if (document.querySelector('[data-pick-map-point]').getAttribute('aria-pressed')!=='true') return;
-  setSearchPoint(event.get('coords'),'','Точка выбрана и закреплена.');
 }
 function distance(point, origin = filter.center) {
   const radians = n => n * Math.PI / 180;
@@ -777,29 +463,12 @@ function distance(point, origin = filter.center) {
   const [c,d] = point.map(radians);
   return 12742*Math.asin(Math.min(1,Math.sqrt(Math.sin((c-a)/2)**2 + Math.cos(a)*Math.cos(c)*Math.sin((d-b)/2)**2)));
 }
-function frameSearchArea() {
-  if (filter.center) centerMap(filter.center,Math.max(9,Math.min(15,Math.floor(15-Math.log2(filter.radius)))));
-}
 function updateSearch() {
-  const status=document.querySelector('#location-status');
-  if (status) status.textContent=filter.locationStatus;
   const next=document.querySelector('[data-next-radius]');
   if (next) next.disabled=!filter.center;
   const radius=document.querySelector('#radius-value');
   if (radius) radius.textContent=filter.radius+' км';
-  if (!map) return;
-  if (circle) {
-    map.geoObjects.remove(circle);
-    circle=null;
-  }
-  clearPins();
-  if (filter.center) {
-    circle = new ymaps.Circle([filter.center,filter.radius*1000],{}, {fillColor:'#1d5ce833',strokeColor:'#1d5ce8',strokeWidth:2});
-    circle.events.add('click',pickSearchPoint);
-    map.geoObjects.add(circle);
-    const metro = filter.station==='' ? null : metroStations[Number(filter.station)];
-    addMapPin(filter.center,metro?metroStationLabel(metro):'Центр поиска',metro?esc(metro[0]):'◎','');
-  }
+
 }
 function metroStationLabel([name,,,line]) {
   return line ? name+' · '+line : name;
@@ -816,49 +485,90 @@ function renderMetroStations(query='') {
     </button>`).join('') : '<p class="muted">Станция не найдена.</p>';
 }
 function searchPage(step) {
-  const back={area:'#search',radius:'#search/area',results:'#search/radius'}[step]||'#catalog';
-  const heading=`<a class="button page-back" href="${back}">← Назад</a><h1>Найти тренера</h1>`;
-  if (step==='area') return heading+searchArea();
-  if (step==='radius') return heading+searchRadius();
-  if (step==='results') return heading+`<section class="search-sports"><h2>Подходящие тренеры</h2>
+  const back={custom:'#search',area:filter.customSport?'#search/custom':'#search',radius:'#search/area',results:'#search/radius'}[step]||(accountWorkspace?workspaceUrl:'/');
+  const backLink=`<a class="button search-back" href="${back}" aria-label="Назад">${backIcon}</a>`;
+  const stepHeading=label=>`<div class="search-step-heading">${backLink}<p class="search-step-label">${label}</p></div>`;
+  if (step==='custom') return `<article class="search-panel">${stepHeading('Шаг 2 из 4')}
+    <h2>Напишите название спорта</h2><form data-form="search-custom-sport">
+      <label>Вид спорта<input name="sport" type="search" required minlength="2" maxlength="80" value="${esc(filter.sport)}" placeholder="Например, ММА"></label>
+      <div class="location-tools"><button class="primary">Далее</button></div></form></article>`;
+  if (step==='area') return searchArea(stepHeading(filter.customSport?'Шаг 3 из 4':'Шаг 2 из 3'));
+  if (step==='radius') return searchRadius(stepHeading(filter.customSport?'Шаг 4 из 4':'Шаг 3 из 3'));
+  if (step==='results') return `<section class="search-sports">${stepHeading('Результаты')}<h2>Подходящие тренеры</h2>
     <p class="muted" id="search-count" role="status"></p></section><div id="results" class="grid catalog-grid"></div>`;
-  return heading+`<article class="search-wizard"><p class="search-step-label">Шаг 1 из 3</p>
-    <h2>Выберите вид спорта</h2>${sportPicker('search',filter.sport)}
-    <div class="location-tools"><a class="button primary" href="#search/area">Далее</a></div></article>`;
+  return `<article class="search-wizard search-list-step">${stepHeading('Шаг 1 из '+(filter.customSport||filter.sport==='Другое'?4:3))}
+    <h1>Выберите вид спорта</h1>${sportPicker('search',filter.customSport?'Другое':filter.sport)}
+    <div class="location-tools"><button class="primary" type="button" data-next-area ${filter.sport||filter.customSport?'':'disabled'}>Далее</button></div></article>`;
+}
+function normalizeSport(value) {
+  return searchText(value||'').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
+    .replace(/^(?:mma|м м а|смешанные единоборства)$/, 'мма');
+}
+function relatedSports(value) {
+  const groups=[
+    ['мма','бокс','дзюдо','борьба','самбо','кикбоксинг','тайский бокс','грэпплинг','джиу джитсу'],
+    ['каратэ','тхэквондо','кикбоксинг','дзюдо'],
+    ['плавание','синхронное плавание','водное поло'],
+    ['фитнес','офп','кроссфит','калистеника','пилатес'],
+    ['теннис','падел','сквош','настольный теннис','бадминтон'],
+    ['бег','легкая атлетика','триатлон'],
+  ];
+  return groups.filter(group=>group.includes(value)).flat().filter(item=>item!==value);
+}
+function similarSportName(a,b) {
+  if (!a || !b || Math.min(a.length,b.length)<4) return false;
+  if (a.includes(b)||b.includes(a)) return true;
+  if (Math.abs(a.length-b.length)>2) return false;
+  let previous=Array.from({length:b.length+1},(_,i)=>i);
+  for (let i=1;i<=a.length;i++) {
+    const current=[i];
+    for (let j=1;j<=b.length;j++) {
+      current[j]=Math.min(previous[j]+1,current[j-1]+1,previous[j-1]+Number(a[i-1]!==b[j-1]));
+    }
+    previous=current;
+  }
+  return previous[b.length]<=Math.max(1,Math.floor(Math.max(a.length,b.length)/4));
 }
 function renderSearchResults() {
-  const matches = state.coaches
-    .filter(coach=>!filter.sport || searchText(filter.sport)===searchText(coach.sport))
-    .map(coach=>({...coach,km:filter.center && Array.isArray(coach.point) ? distance(coach.point) : null}))
-    .filter(coach=>!filter.center || (coach.km!==null && coach.km<=filter.radius
-      && (filter.direction!=='travel' || (coach.travel>0 && coach.travel>=coach.km))))
-    .sort((a,b)=>(a.km??0)-(b.km??0));
+  const term=normalizeSport(filter.sport);
+  const nearby = state.coaches.filter(coach=>!coach.samplePhoto)
+    .map(coach=>({...coach,km:Array.isArray(coach.point) ? distance(coach.point) : null}))
+    .filter(coach=>coach.km!==null && coach.km<=filter.radius
+      && (filter.direction!=='travel' || (coach.travel>0 && coach.travel>=coach.km)))
+    .sort((a,b)=>a.km-b.km);
+  const matches=nearby.filter(coach=>{
+    const sport=normalizeSport(coach.sport);
+    if (sport===term) return true;
+    return filter.customSport&&[sport,normalizeSport(coach.specialty)].some(text=>text.includes(term));
+  });
+  const related=new Set(filter.customSport?relatedSports(term):[]);
+  const available=new Set(nearby.map(coach=>normalizeSport(coach.sport)));
+  const choices=sportChoices().filter(sport=>sport!=='Другое' && normalizeSport(sport)!==term);
+  const similar=filter.customSport?choices.filter(sport=>{
+    const name=normalizeSport(sport);
+    return related.has(name)||similarSportName(term,name);
+  }):[];
+  const suggestions=similar.length?similar:filter.customSport?choices.filter(sport=>available.has(normalizeSport(sport))):[];
+  suggestions.sort((a,b)=>Number(available.has(normalizeSport(b)))-Number(available.has(normalizeSport(a))));
   document.querySelector('#results').innerHTML = matches.map(coach=>trainerCard(coach,'search')).join('') ||
     `<article class="search-empty"><h3>Тренеры не найдены</h3>
-      <p class="muted">${state.coaches.length?'Попробуйте увеличить радиус или выбрать другой вид спорта.':'Опубликованных анкет тренеров пока нет.'}</p></article>`;
+      <p class="muted">${suggestions.length?(similar.length?'Похожие виды спорта':'Другие виды спорта рядом'):state.coaches.length?'Попробуйте увеличить радиус или выбрать другой вид спорта.':'Опубликованных анкет тренеров пока нет.'}</p>
+      ${suggestions.length?`<div class="location-tools">${suggestions.slice(0,5).map(sport=>`<button type="button" data-related-sport="${esc(sport)}">${esc(sport)}</button>`).join('')}</div>`:''}
+      <div class="location-tools"><a class="button" href="#search/radius">Изменить радиус</a><a class="button" href="#search">Выбрать другой спорт</a></div>
+    </article>`;
   document.querySelector('#search-count').textContent =
-    `Найдено: ${matches.length} · ${filter.sport||'Все виды спорта'} · ${filter.center?'радиус '+filter.radius+' км':'вся Москва'}`;
+    `Найдено: ${matches.length} · ${filter.sport} · радиус ${filter.radius} км`;
 }
-function searchArea() {
-  return `<article class="search-panel"><p class="search-step-label">Шаг 2 из 3</p><h2>Выберите метро или точку на карте</h2>
-  <div class="search-point-tools">
-    <details id="metro-picker" ${filter.center?'':'open'}>
-      <summary class="button"><span data-metro-label>${filter.station===''?'Выбрать станцию метро':esc(metroStationLabel(metroStations[Number(filter.station)]))}</span></summary>
-      <div class="metro-picker-body">
-        <label for="metro-query">Название станции или линии</label>
-        <input id="metro-query" type="search" placeholder="Например, Арбатская" autocomplete="off">
-        <div id="metro-options" class="metro-options">${renderMetroStations()}</div>
-      </div>
-    </details>
-    <button type="button" data-pick-map-point aria-pressed="false"  >Выбрать точку на карте</button>
-  </div>
-  <p class="muted" id="map-pick-hint" hidden>Нажмите в нужном месте на карте, чтобы закрепить точку.</p>
-  <p class="muted" id="location-status" role="status"></p>
-  <div id="map" class="map" hidden aria-label="Карта тренеров Москвы"></div>
+function searchArea(stepHeading) {
+  return `<article class="search-panel search-list-step search-metro-step">${stepHeading}<h1>Выберите станцию метро</h1>
+    <div class="metro-picker-body">
+      <input id="metro-query" type="search" aria-label="Название станции или линии" placeholder="Поиск станции или линии" autocomplete="off">
+      <div id="metro-options" class="metro-options">${renderMetroStations()}</div>
+    </div>
   <div class="location-tools"><button type="button" class="primary" data-next-radius>Далее</button></div></article>`;
 }
-function searchRadius() {
-  return `<article class="search-panel"><p class="search-step-label">Шаг 3 из 3</p><h2>Как далеко готовы ехать?</h2>
+function searchRadius(stepHeading) {
+  return `<article class="search-panel">${stepHeading}<h2>Как далеко готовы ехать?</h2>
   <div class="search-radius">
     <div class="radius-heading"><label for="radius">Радиус поиска</label><output id="radius-value" for="radius">${filter.radius} км</output></div>
     <input id="radius" type="range" min="1" max="25" step="1" value="${filter.radius}">
@@ -867,14 +577,14 @@ function searchRadius() {
       <label><input type="radio" name="travel-direction" value="visit" ${filter.direction==='visit'?'checked':''}><span><strong>У тренера</strong><small>Я готов приехать в пределах радиуса</small></span></label>
       <label><input type="radio" name="travel-direction" value="travel" ${filter.direction==='travel'?'checked':''}><span><strong>В моём районе</strong><small>Тренер готов выехать ко мне</small></span></label>
     </fieldset>
-    <div class="location-tools"><a class="button primary" href="#search/results">Показать тренеров</a></div>
+    <div class="location-tools"><button class="primary" type="button" data-next-results>Показать тренеров</button></div>
   </div></article>`;
 }
 function timeInput(value='') {
   return `<label>Время по Москве<input name="time" type="datetime-local" value="${value?new Date(Date.parse(value)+10800000).toISOString().slice(0,16):''}" required></label>`;
 }
 function book(id) {
-  if (state.account?.ownCoachId===id) return '<article><p>Нельзя записаться к самому себе.</p><a class="button" href="#catalog">Все тренеры</a></article>';
+  if (state.account?.ownCoachId===id) return '<article><p>Нельзя записаться к самому себе.</p><a class="button" href="/account#catalog">Все тренеры</a></article>';
   const coach = state.coaches.find(c=>c.id===id);
   if (!coach) return '<p>Тренер не найден.</p>';
   const photo = coach.hasPhoto ? '/photo/'+encodeURIComponent(coach.id) : coach.samplePhoto;
@@ -891,7 +601,7 @@ function trainingRequestPage(tab) {
   const trainers = tab==='trainers';
   const sports = [...new Set(state.coaches.map(coach=>coach.sport))].sort((a,b)=>a.localeCompare(b,'ru'));
   const options = (entries,value) => entries.map(name=>`<option value="${esc(name)}" ${name===value?'selected':''}>${esc(name)}</option>`).join('');
-  const header = `<a class="button page-back" href="#requests">← К заявкам</a><div class="request-heading"><h1>Новая заявка</h1></div>
+  const header = `<a class="button page-back" href="#requests">${backIcon} К заявкам</a><div class="request-heading"><h1>Новая заявка</h1></div>
     <nav class="request-tabs" aria-label="Разделы новой заявки">
       <a href="#new-request" ${!trainers?'aria-current="page"':''}>Детали</a>
       <a href="#new-request/trainers" ${trainers?'aria-current="page"':''}>Тренеры</a>
@@ -932,12 +642,12 @@ function updateRequestTrainers(request) {
 }
 function requestDetail(id, tab) {
   const request = state.trainingRequests?.find(item=>item.id===id);
-  if (!request) return '<a class="button page-back" href="#requests">← К заявкам</a><p>Заявка не найдена.</p>';
+  if (!request) return `<a class="button page-back" href="#requests">${backIcon} К заявкам</a><p>Заявка не найдена.</p>`;
   const open = request.status==='open';
   const offers = state.bookings.filter(booking=>booking.requestId===id);
   const active = requestTabs.some(([key])=>key===tab)?tab:'details';
   const base = '#request/'+encodeURIComponent(id)+'/';
-  const header = `<a class="button page-back" href="#requests">← Мои заявки</a>
+  const header = `<a class="button page-back" href="#requests">${backIcon} Мои заявки</a>
     <div class="request-heading"><span class="tag">${requestLabels[request.status]}</span><h1>${esc(request.sport)} · ${esc(request.metro)}</h1></div>
     <nav class="request-tabs" aria-label="Разделы заявки">${requestTabs.map(([key,label])=>
       `<a href="${base+key}" ${key===active?'aria-current="page"':''}>${label}${key==='offers'?` <span class="tag">${offers.length}</span>`:''}</a>`).join('')}</nav>`;
@@ -962,32 +672,55 @@ function requestDetail(id, tab) {
         ${selectable?`<div data-booking="${offer.id}" data-version="${offer.version}"><button type="button" class="primary" data-action="accept">Выбрать тренера</button></div>`:''}</article>`;
     }).join('') || '<p>Пока откликов нет. Они появятся здесь, когда тренеры предложат время и цену.</p>'}</div>`;
 }
-function trainingRequestsPage() {
+function trainingRequestsPage(filterName) {
   const coach = state.user.role==='coach';
-  const items = state.trainingRequests||[];
-  return `${coach?'':'<a class="button page-back" href="#cabinet">← В кабинет</a>'}
+  const requests=state.trainingRequests||[];
+  const offered=filterName==='offered';
+  const items=coach?requests.filter(request=>Boolean(request.offered)===offered):requests;
+  const filters=coach?`<nav class="coach-training-filters coach-request-filters" aria-label="Фильтры заявок">
+    <a class="button" href="#requests" ${!offered?'aria-current="page"':''}>Новые <span>${requests.filter(request=>!request.offered).length}</span></a>
+    <a class="button" href="#requests/offered" ${offered?'aria-current="page"':''}>С откликом <span>${requests.filter(request=>request.offered).length}</span></a>
+    </nav>`:'';
+  return `${coach?'':'<a class="button page-back" href="#cabinet">${backIcon} В кабинет</a>'}
     <div class="row${coach?' coach-requests-heading':''}"><h1>${coach?'Открытые заявки':'Мои заявки'}</h1>
-    ${coach?'<button data-refresh>Обновить</button>':'<a class="button primary" href="#new-request">Создать заявку</a>'}</div>
-    <div class="grid request-grid">${items.map(request=>`<article><div class="row"><span class="tag">${esc(request.sport)}</span><strong>До ${money(request.budget)}</strong></div>
-      <h2>${esc(request.metro)}</h2><p class="request-description">${esc(request.description)}</p>
-      ${coach ? (request.offered ? '<p class="muted">Предложение отправлено</p>' : `<details><summary>Предложить тренировку</summary><form data-form="training-offer" data-id="${request.id}">
-        ${timeInput()}<label>Цена, ₽<input name="price" type="number" min="0" max="100000" required></label><button class="primary">Отправить предложение</button></form></details>`)
-        : `<span class="tag">${requestLabels[request.status]}</span><p><a class="button" href="#request/${request.id}">Открыть заявку</a></p>`}</article>`).join('') || (coach?'<article class="coach-requests-empty"><h2>Пока нет открытых заявок</h2><p class="muted">Новые заявки появятся здесь.</p></article>':'<p>Заявок пока нет.</p>')}</div>`;
+    ${coach?'<button type="button" data-refresh>Обновить</button>':'<a class="button primary" href="#new-request">Создать заявку</a>'}</div>
+    ${filters}<div class="grid request-grid">${items.map(request=>`<article><div class="row"><span class="tag">${esc(request.sport)}</span><strong>До ${money(request.budget)}</strong></div>
+      <h2>${esc(request.metro)}</h2>${coach&&request.athleteName?`<p class="muted">${esc(request.athleteName)}</p>`:''}<p class="request-description">${esc(request.description)}</p>
+      ${coach ? (request.offered ? '<p class="muted">Предложение отправлено</p>' : `<details class="request-editor"><summary>Предложить тренировку</summary><form data-form="training-offer" data-id="${esc(request.id)}">
+        ${timeInput()}<label>Цена, ₽<input name="price" type="number" min="0" max="100000" value="${Number(request.budget)}" required></label><button class="primary">Отправить предложение</button></form></details>`)
+        : `<span class="tag">${requestLabels[request.status]}</span><p><a class="button" href="#request/${request.id}">Открыть заявку</a></p>`}</article>`).join('') || (coach?`<article class="coach-requests-empty"><h2>${offered?'Откликов пока нет':'Новых заявок пока нет'}</h2><p class="muted">${offered?'Здесь будут заявки, на которые вы предложили тренировку.':'Новые заявки спортсменов появятся здесь.'}</p></article>`:'<p>Заявок пока нет.</p>')}</div>`;
 }
-function cabinet() {
+function cabinet(filterName) {
   const user = state.user;
   const coachRole = user.role==='coach';
-  const title = coachRole?'Кабинет тренера':'Кабинет спортсмена';
+  const title = coachRole?'Тренировки':'Кабинет спортсмена';
   const name = esc(user.name);
   const initial = esc(user.name.trim().slice(0,1).toUpperCase());
+  const needsReply=booking=>booking.status==='pending'&&!booking.agreed?.includes(user.id);
+  const bookings=state.bookings||[];
+  const now=Date.now();
+  const inFuture=booking=>Date.parse(booking.time)>now;
+  const upcoming=booking=>inFuture(booking)&&['confirmed','pending'].includes(booking.status);
+  const tabs=[
+    ['upcoming','Предстоящие',upcoming,'Предстоящих тренировок пока нет.'],
+    ['reply','Ждут ответа',booking=>inFuture(booking)&&needsReply(booking),'Нет заявок, которые ждут вашего ответа.'],
+    ['history','История',booking=>!upcoming(booking),'История тренировок пока пуста.']
+  ];
+  const active=tabs.find(([key])=>key===filterName)||tabs[0];
+  const ordered=coachRole?bookings.filter(active[2]).sort((first,second)=>{
+    const difference=Date.parse(first.time)-Date.parse(second.time);
+    return active[0]==='history'?-difference:Number(needsReply(second))-Number(needsReply(first))||difference;
+  }):bookings;
+  const filters=coachRole?`<nav class="coach-training-filters" aria-label="Фильтры тренировок">${tabs.map(([key,label,test])=>
+    `<a class="button" href="#cabinet/${key}" ${key===active[0]?'aria-current="page"':''}>${label} <span>${bookings.filter(test).length}</span></a>`).join('')}</nav>`:'';
   return `<section class="dashboard-head"><div class="avatar">${user.hasAthletePhoto?'<img src="/api/athlete/photo" alt="">':user.hasCoachPhoto?`<img src="/photo/${user.id}" alt="">`:coachRole?initial:athleteAvatarFallback()}</div><div><h1>${title}</h1><p class="muted">${name}</p><p class="muted profile-id">ID профиля: ${esc(user.profileNumber??"—")}</p></div></section>
-  <div class="dashboard-content dashboard-training"><section><div class="row"><h2>${coachRole?'Мои тренировки и согласования':'Мои тренировки'}</h2><button data-refresh>Обновить</button></div>` + (state.bookings.map(b=>{
+  ${filters}<div class="dashboard-content dashboard-training"><section><div class="row"><h2>${coachRole?'Мои тренировки и согласования':'Мои тренировки'}</h2><button data-refresh>Обновить</button></div>` + (ordered.map(b=>{
     const coach = state.coaches.find(c=>c.id===b.coachId) || b.coach;
-    const accept = b.status==='pending'&&!b.agreed.includes(user.id);
+    const accept = needsReply(b);
     const pending = b.status==='pending';
     const cancel = ['pending','confirmed'].includes(b.status) && Date.parse(b.time)>Date.now();
     const previous = b.previous? `<p class="muted">Предыдущие условия · ${date(b.previous.time)} · ${money(b.previous.price)}</p>`:'';
-    const waiting = pending ? (b.agreed.includes(user.id)?'Ждём ответа второго участника':'Нужно ваше подтверждение'):'';
+    const waiting = pending ? (b.agreed?.includes(user.id)?'Ждём ответа второго участника':'Нужно ваше подтверждение'):'';
     return `<article><span class="tag">${statuses[b.status]}</span><h2>${user.role==='coach'?esc(b.athleteName):esc(coach?.name||'Тренер')}</h2>
     ${coach?`<p>${esc(coach.sport)} · ${esc(coach.place)} · 60 минут</p>`:''}<p><strong>${date(b.time)} · ${money(b.price)}</strong></p>${previous}<p>${waiting}</p>
     <div data-booking="${b.id}" data-version="${b.version}" class="stack">
@@ -996,7 +729,7 @@ function cabinet() {
     ${cancel?'<button data-action="cancel">Отменить</button>':''}
     ${pending?`<details><summary>Предложить другое время или цену</summary>
     <form data-form="propose">${timeInput(b.time)}<label>Цена, ₽<input type="number" min="0" max="100000" name="price" value="${b.price}" required></label><button class="primary">Отправить предложение</button></form></details>`:''}</div></article>`;
-  }).join('') || '<article>Заявок пока нет.</article>') + '</section></div>';
+  }).join('') || `<article><p class='muted'>${coachRole?active[3]:'Заявок пока нет.'}</p></article>`) + '</section></div>';
 }
 function presenceLabel(lastSeen) {
   if (!lastSeen) return 'Нет данных о последнем посещении';
@@ -1004,6 +737,11 @@ function presenceLabel(lastSeen) {
 }
 let chatTimer;
 let chatEvents;
+let chatEventsOwner;
+let messageAudio;
+let unreadSnapshot;
+let chatAlertTimer;
+let notificationRequest=0;
 let pushWorker;
 let pushEnabled=false;
 let syncedPushEndpoint;
@@ -1020,21 +758,28 @@ function pushRegistration() {
     .catch(error=>{pushWorker=undefined;throw error;});
 }
 function updatePushButton() {
-  const prompt=nav.querySelector('[data-push-settings="prompt"]');
-  if (prompt) prompt.hidden=pushEnabled || (supportsPush() && Notification.permission==='granted');
   for (const button of view.querySelectorAll('[data-push-settings="profile"]')) {
-    button.textContent=pushEnabled?'Выключить уведомления':'Включить уведомления';
-    const status=button.closest('details').querySelector('[data-push-current]');
+    button.setAttribute('aria-checked',String(pushEnabled));
+    const status=button.closest('.push-preferences').querySelector('[data-push-current]');
     status.textContent=pushEnabled?'Включены на этом устройстве':'Выключены на этом устройстве';
+    button.closest('.push-preferences').querySelector('[data-push-hint]').hidden=pushEnabled;
+    button.closest('.push-preferences').querySelector('[data-test-push]').hidden=!pushEnabled;
   }
 }
 function pushSettingsPanel() {
-  if (!state?.pushKey) return '';
-  return `<details class="push-preferences">
-    <summary>Настройки уведомлений <span data-push-current>${pushEnabled?'Включены на этом устройстве':'Выключены на этом устройстве'}</span></summary>
-    <div><p>Сообщения, ответы поддержки и изменения по тренировкам.</p>
-    <button type="button" class="button" data-push-settings="profile">${pushEnabled?'Выключить уведомления':'Включить уведомления'}</button>
-    <p data-push-feedback role="status"></p></div></details>`;
+  if (!state?.pushKey) return '<article class="push-preferences"><h2>Уведомления</h2><p>Уведомления пока недоступны.</p></article>';
+  return `<article class="push-preferences">
+    <h2>Уведомления</h2><p class="muted">Сообщения, ответы поддержки и изменения по тренировкам.</p>
+    <div class="push-control"><span data-push-current>${pushEnabled?'Включены на этом устройстве':'Выключены на этом устройстве'}</span>
+    <button type="button" class="push-switch" role="switch" aria-label="Уведомления на этом устройстве" aria-checked="${pushEnabled}" data-push-settings="profile"><span aria-hidden="true"></span></button></div>
+    <p class="muted" data-push-hint ${pushEnabled?'hidden':''}>Уведомления будут приходить после разрешения в браузере.</p>
+    <div class="push-test-row">
+      <button type="button" class="button push-test" data-test-push ${pushEnabled?'':'hidden'}>Проверить звук</button>
+      <p data-push-feedback role="status"></p>
+    </div></article>`;
+}
+function pushApplicationKey() {
+  return Uint8Array.from(atob(state.pushKey.replace(/-/g,'+').replace(/_/g,'/')),char=>char.charCodeAt(0));
 }
 async function syncPushSettings() {
   if (!state?.pushKey || !supportsPush()) return;
@@ -1042,9 +787,17 @@ async function syncPushSettings() {
     const registration=await pushRegistration();
     let owner;
     try { owner=localStorage.getItem(pushOwnerKey); } catch {}
-    const subscription=Notification.permission==='granted' && await registration.pushManager.getSubscription();
+    let subscription=Notification.permission==='granted' && await registration.pushManager.getSubscription();
     pushEnabled=!!subscription && (owner===state.user?.id || syncedPushEndpoint===subscription.endpoint);
-    if (pushEnabled && syncedPushEndpoint!==subscription.endpoint) {
+    if (pushEnabled) {
+      const key=pushApplicationKey();
+      const current=subscription.options?.applicationServerKey;
+      const currentKey=current && new Uint8Array(current);
+      if (currentKey && (currentKey.length!==key.length || !key.every((byte,index)=>currentKey[index]===byte))) {
+        await api('push/unsubscribe',{endpoint:subscription.endpoint});
+        await subscription.unsubscribe();
+        subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+      }
       await api('push/subscribe',{subscription:subscription.toJSON()});
       syncedPushEndpoint=subscription.endpoint;
     }
@@ -1065,7 +818,7 @@ async function togglePushSettings(button) {
     if (!pushEnabled && await Notification.requestPermission()!=='granted') {
       feedback.textContent=Notification.permission==='denied'
         ?'Уведомления заблокированы. Разрешите их для этого сайта в настройках браузера.'
-        :'Уведомления будут приходить после разрешения в браузере.';
+        :'';
       return;
     }
     const registration=await pushRegistration();
@@ -1079,7 +832,7 @@ async function togglePushSettings(button) {
       return;
     }
     if (!subscription) {
-      const applicationServerKey=Uint8Array.from(atob(state.pushKey.replace(/-/g,'+').replace(/_/g,'/')),char=>char.charCodeAt(0));
+      const applicationServerKey=pushApplicationKey();
       subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey});
     }
     await api('push/subscribe',{subscription:subscription.toJSON()});
@@ -1101,8 +854,52 @@ function recoverWorkspaceSession() {
 }
 function stopChatUpdates() {
   clearInterval(chatTimer);
+}
+function syncChatEvents(user) {
+  const owner=user?.id;
+  if (owner===chatEventsOwner) return;
   chatEvents?.close();
   chatEvents=undefined;
+  chatEventsOwner=owner;
+  unreadSnapshot=undefined;
+  if (!owner || !window.EventSource) return;
+  chatEvents=new EventSource('/api/chat/events');
+  chatEvents.addEventListener('chat',async()=>{
+    await refreshNotifications();
+    if (chatEventsOwner!==owner) return;
+    const surface=view.querySelector('[data-chat-list], .chat-panel[data-chat-peer]:not([data-admin-athlete])');
+    if (surface && !document.hidden) void updateChat(surface);
+  });
+}
+async function prepareMessageSound() {
+  const AudioEngine=window.AudioContext || window.webkitAudioContext;
+  if (!accountWorkspace || adminSite || !state?.user || !AudioEngine) return;
+  try {
+    messageAudio ||= new AudioEngine();
+    if (messageAudio.state!=='running') await messageAudio.resume();
+  } catch {}
+}
+document.addEventListener('pointerup',prepareMessageSound);
+document.addEventListener('keydown',prepareMessageSound);
+function playMessageSound() {
+  if (document.hidden || messageAudio?.state!=='running') return false;
+  const notes=coachApp ? [440,554.37] : [587.33,783.99];
+  const start=messageAudio.currentTime+.02;
+  notes.forEach((frequency,index)=>{
+    const time=start+index*.095;
+    const oscillator=messageAudio.createOscillator();
+    const gain=messageAudio.createGain();
+    oscillator.type='sine';
+    oscillator.frequency.value=frequency;
+    gain.gain.setValueAtTime(.0001,time);
+    gain.gain.exponentialRampToValueAtTime(index===0?.18:.13,time+.016);
+    gain.gain.exponentialRampToValueAtTime(.0001,time+.24);
+    oscillator.connect(gain);
+    gain.connect(messageAudio.destination);
+    oscillator.start(time);
+    oscillator.stop(time+.25);
+  });
+  return true;
 }
 const chatPreviewTime=new Intl.DateTimeFormat('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'});
 const chatPreviewDay=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',timeZone:'Europe/Moscow'});
@@ -1131,12 +928,12 @@ function openChatPage(peer) {
   }
   if (peer) setWorkspaceDockVisible(false);
   view.innerHTML = peer ? `<section class="chat-panel" data-chat-peer="${esc(peer)}">
-    <header class="chat-header"><a href="#chats" class="button chat-back" aria-label="К списку чатов">←</a>
+    <header class="chat-header"><a href="#chats" class="button chat-back" aria-label="К списку чатов">${backIcon}</a>
     <button type="button" class="chat-peer-heading" data-open-chat-profile aria-label="Открыть профиль собеседника"><span data-chat-avatar>${support?chatAvatar(supportContact):''}</span><span class="chat-peer-copy"><strong data-chat-name>${support?'Поддержка':'Диалог'}</strong><span class="muted" data-chat-presence></span></span></button>
     </header>
     <div class="chat-messages" data-chat-messages role="log" aria-label="Сообщения" tabindex="0"><p class="muted chat-empty">Загружаем переписку…</p></div>
     <p class="muted" data-chat-status role="status"></p>
-    <form data-form="chat-message" class="chat-compose"><textarea aria-label="Сообщение" name="text" rows="1" maxlength="1500" placeholder="Напишите сообщение…" enterkeyhint="send" required disabled></textarea>
+    <form data-form="chat-message" class="chat-compose"><textarea aria-label="Сообщение" name="text" rows="1" maxlength="1500" placeholder="Напишите сообщение…" enterkeyhint="send" required disabled>${support&&page()[2]==='delete-account'?'Прошу удалить мой аккаунт и связанные с ним данные.':''}</textarea>
     <button class="primary" aria-label="Отправить сообщение" disabled><span aria-hidden="true">↑</span><span class="chat-send-label">Отправить</span></button></form></section>`
     : `<section class="chat-inbox"><h1>Сообщения</h1><div class="chat-list">
       <a class="chat-preview support-pinned" href="#chat/support">${chatAvatar(supportContact)}<span class="chat-preview-copy"><strong>Поддержка</strong><small>Обращения и уведомления</small></span><span class="chat-preview-meta"><span class="support-pin">Закреплён</span><span class="chat-unread" data-support-unread hidden></span></span></a>
@@ -1148,17 +945,14 @@ function openChatPage(peer) {
     const field=form.elements.text;
     field.addEventListener('input',()=>syncChatComposer(form));
     field.addEventListener('keydown',event=>{
-      if (event.key!=='Enter' || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey ||
+      if (!enterToSend || event.key!=='Enter' || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey ||
           event.isComposing || event.keyCode===229) return;
       event.preventDefault();
       if (!event.repeat && !form.querySelector('button').disabled) form.requestSubmit();
     });
   }
+  if (!peer && chatListCache?.userId===state.user.id && chatListCache.items) renderChatList(surface,chatListCache.items);
   void updateChat(surface);
-  if (window.EventSource) {
-    chatEvents=new EventSource('/api/chat/events');
-    chatEvents.addEventListener('chat',()=>{void updateChat(surface); void refreshNotifications();});
-  }
   chatTimer=window.setInterval(()=>{if (!document.hidden) void updateChat(surface);},12000);
 }
 const chatProfileData=new WeakMap();
@@ -1169,23 +963,43 @@ function mountChatProfile(surface,support) {
   dialog.innerHTML=`<form method="dialog" class="row"><strong id="chat-contact-title">Собеседник</strong>
     <button aria-label="Закрыть профиль">✕</button></form>
     <div data-contact-details></div>
-    <div class="location-tools"><button type="button" data-contact-block hidden></button></div>
-    <details data-contact-report hidden><summary class="button">Пожаловаться</summary><p class="muted">Поддержка получит причину жалобы и ID пользователя.</p>
-      <form data-contact-report-form><label>Причина жалобы<textarea name="text" required maxlength="1480"></textarea></label>
-        <button class="primary">Отправить жалобу</button></form>
-    </details><p data-contact-status role="status"></p>`;
+    <div class="location-tools contact-actions">
+      <button type="button" data-contact-block hidden></button>
+      <button type="button" data-open-contact-report aria-expanded="false" hidden>Пожаловаться</button>
+    </div>
+    <section class="contact-report" data-contact-report hidden>
+      <h3>Жалоба на собеседника</h3><p class="muted">Обращение увидит команда поддержки.</p>
+      <form data-contact-report-form>
+        <label>Причина<select name="reason" required><option value="">Выберите причину</option><option>Оскорбления</option><option>Спам</option><option>Мошенничество</option><option>Другое</option></select></label>
+        <label>Что произошло?<textarea name="text" required maxlength="1400" rows="3" placeholder="Опишите ситуацию"></textarea></label>
+        <div class="location-tools"><button type="submit" class="primary">Отправить жалобу</button><button type="button" data-cancel-contact-report>Отмена</button></div>
+      </form>
+    </section><p data-contact-status role="status"></p>`;
   surface.append(dialog);
   const details=dialog.querySelector('[data-contact-details]');
   const block=dialog.querySelector('[data-contact-block]');
   const report=dialog.querySelector('[data-contact-report]');
   const status=dialog.querySelector('[data-contact-status]');
+  const reportToggle=dialog.querySelector('[data-open-contact-report]');
+  const reportForm=report.querySelector('form');
+  const showReport=visible=>{
+    report.hidden=!visible;
+    reportToggle.setAttribute('aria-expanded',String(visible));
+    if (visible) reportForm.elements.reason.focus();
+  };
+  reportToggle.addEventListener('click',()=>{ status.textContent=''; showReport(report.hidden); });
+  dialog.querySelector('[data-cancel-contact-report]').addEventListener('click',()=>{
+    showReport(false);
+    reportToggle.focus();
+  });
   const open=surface.querySelector('[data-open-chat-profile]');
   open.disabled=!support;
   const refresh=()=>{
     const data=chatProfileData.get(surface);
     if (!data) return;
     block.textContent=data.blockedByYou?'Разблокировать':'Заблокировать';
-    report.hidden=!data.canReport;
+    reportToggle.hidden=!data.canReport;
+    if (!data.canReport) showReport(false);
   };
   open.addEventListener('click',()=>{
     const data=chatProfileData.get(surface);
@@ -1197,6 +1011,7 @@ function mountChatProfile(surface,support) {
       `<p><strong>ID профиля</strong><br>${esc(contact.profileNumber??"—")}</p><p><strong>Дата регистрации</strong><br>${Number.isNaN(created.getTime())?'Не указана':new Intl.DateTimeFormat('ru-RU',{dateStyle:'long',timeZone:'Europe/Moscow'}).format(created)}</p>`);
     block.hidden=support;
     status.textContent='';
+    showReport(false);
     refresh();
     dialog.showModal();
   });
@@ -1219,8 +1034,10 @@ function mountChatProfile(surface,support) {
     const button=form.querySelector('button');
     if (button.disabled || !form.elements.text.value.trim()) return;
     button.disabled=true;
-    void api('support',{subjectId:surface.dataset.chatPeer,text:'Жалоба: '+form.elements.text.value.trim()})
-      .then(()=>{form.reset(); report.open=false; status.textContent='Жалоба отправлена в поддержку.';})
+    form.dataset.reportId ||= crypto.randomUUID();
+    void api('support',{id:form.dataset.reportId,subjectId:surface.dataset.chatPeer,
+      text:`Жалоба: ${form.elements.reason.value}\n${form.elements.text.value.trim()}`})
+      .then(()=>{form.reset(); delete form.dataset.reportId; showReport(false); reportToggle.focus(); status.textContent='Жалоба отправлена. Ответ появится в чате поддержки.';})
       .catch(error=>{status.textContent=error.message;})
       .finally(()=>{button.disabled=false;});
   });
@@ -1233,6 +1050,39 @@ function syncChatComposer(form) {
 }
 const chatUpdates=new WeakSet();
 const queuedChatUpdates=new WeakSet();
+// Keep previews in memory for this signed-in account.
+let chatListCache;
+function loadChatList() {
+  const userId=state.user.id;
+  if (chatListCache?.userId!==userId) chatListCache={userId};
+  const cache=chatListCache;
+  if (!cache.pending) {
+    cache.pending=api('chats').then(items=>{
+      cache.items=items;
+      return items;
+    }).catch(error=>{
+      if ((error.status===401 || error.status===403) && chatListCache===cache) chatListCache=undefined;
+      throw error;
+    }).finally(()=>{ cache.pending=undefined; });
+  }
+  return cache.pending;
+}
+
+function renderChatList(surface,data) {
+  const focused=document.activeElement?.getAttribute('href');
+  const today=chatPreviewDay.format(Date.now());
+  const html=data.map(({peer,last,unread})=>`<a class="chat-preview${unread?' unread':''}" href="#chat/${encodeURIComponent(peer.id)}">
+    ${chatAvatar(peer)}<span class="chat-preview-copy"><strong>${esc(peer.name)}</strong><small>${last.sender===state.user.id?'Вы: ':''}${esc(last.text)}</small></span>
+    <span class="chat-preview-meta"><time datetime="${new Date(last.time).toISOString()}">${chatPreviewDay.format(last.time)===today?chatPreviewTime.format(last.time):chatPreviewDay.format(last.time)}</time>
+    ${unread?`<span class="chat-unread" aria-label="Непрочитанных: ${unread}">${unread}</span>`:''}</span></a>`).join('')
+    || '<p class="muted chat-empty">Диалогов пока нет.</p>';
+  if (surface.dataset.content!==html) {
+    const keepFocus=surface.contains(document.activeElement);
+    surface.innerHTML=html;
+    surface.dataset.content=html;
+    if (keepFocus) [...surface.querySelectorAll('a')].find(link=>link.getAttribute('href')===focused)?.focus({preventScroll:true});
+  }
+}
 async function updateChat(surface) {
   if (!surface.isConnected || surface.dataset.chatClosed) return;
   if (chatUpdates.has(surface)) { queuedChatUpdates.add(surface); return; }
@@ -1240,22 +1090,10 @@ async function updateChat(surface) {
   const peer=surface.dataset.chatPeer;
   const support=peer===supportContact.id;
   try {
-    const data=await api(support?'support':peer?'chat?peer='+encodeURIComponent(peer):'chats');
+    const data=await (peer?api(support?'support':'chat?peer='+encodeURIComponent(peer)):loadChatList());
     if (!surface.isConnected) return;
     if (!peer) {
-      const focused=document.activeElement?.getAttribute('href');
-      const today=chatPreviewDay.format(Date.now());
-      const html=data.map(({peer,last,unread})=>`<a class="chat-preview${unread?' unread':''}" href="#chat/${encodeURIComponent(peer.id)}">
-        ${chatAvatar(peer)}<span class="chat-preview-copy"><strong>${esc(peer.name)}</strong><small>${last.sender===state.user.id?'Вы: ':''}${esc(last.text)}</small></span>
-        <span class="chat-preview-meta"><time datetime="${new Date(last.time).toISOString()}">${chatPreviewDay.format(last.time)===today?chatPreviewTime.format(last.time):chatPreviewDay.format(last.time)}</time>
-        ${unread?`<span class="chat-unread" aria-label="Непрочитанных: ${unread}">${unread}</span>`:''}</span></a>`).join('')
-        || '<p class="muted chat-empty">Диалогов пока нет.</p>';
-      if (surface.dataset.content!==html) {
-        const keepFocus=surface.contains(document.activeElement);
-        surface.innerHTML=html;
-        surface.dataset.content=html;
-        if (keepFocus) [...surface.querySelectorAll('a')].find(link=>link.getAttribute('href')===focused)?.focus({preventScroll:true});
-      }
+      renderChatList(surface,data);
     } else {
       if (!support) {
         chatProfileData.set(surface,data);
@@ -1277,10 +1115,10 @@ async function updateChat(surface) {
         const day=message.time?chatThreadDay.format(message.time):'';
         const separator=day && day!==previousDay?`<div class="chat-day"><span>${day}</span></div>`:'';
         if (day) previousDay=day;
-        return `${separator}<div class="chat-line${own?' own':''}">${own?'':chatAvatar(support||supportMessage?supportContact:data.peer)}<div class="chat-message${own?' own':''}">${supportMessage?'<strong class="support-notice-label">Поддержка</strong>':''}${message.notice&&!supportMessage?'<strong class="support-notice-label">Уведомление</strong>':''}<p>${esc(message.text)}</p>
-          ${message.training?`<p><strong>${date(message.training.time)} · ${money(message.training.price)}</strong></p><a class="button chat-training-link" href="${coachApp?'#cabinet':'/#cabinet'}">Мои тренировки</a>`:''}
+        return `${separator}<div class="chat-line${own?' own':''}">${own?'':chatAvatar(support||supportMessage?supportContact:data.peer)}<div class="chat-message${own?' own':''}">${supportMessage?`<strong class="support-notice-label">${message.sender==='admin'?'Администратор':'Поддержка'}</strong>`:''}${message.notice&&!supportMessage?'<strong class="support-notice-label">Уведомление</strong>':''}<p>${esc(message.text)}</p>
+          ${message.training?`<p><strong>${date(message.training.time)} · ${money(message.training.price)}</strong></p><a class="button chat-training-link" href="${accountHref('cabinet')}">Тренировки</a>`:''}
           ${message.subjectId?`<small> ID пользователя: ${esc(message.subjectNumber??message.subjectId)}</small>`:''}
-          ${message.time?`<small class="chat-message-meta">${chatPreviewTime.format(message.time)}${own?` <span class="chat-receipt" role="img" aria-label="${message.readAt?'Прочитано':'Отправлено'}" title="${message.readAt?'Прочитано':'Отправлено'}">${message.readAt?'✓✓':'✓'}</span>`:''}</small>`:''}</div></div>`;
+          ${message.time?`<small class="chat-message-meta">${chatPreviewTime.format(message.time)}${own?` <span class="chat-receipt" role="img" aria-label="${message.readAt?'Прочитано':'Отправлено'}" title="${message.readAt?'Прочитано':'Отправлено'}"><svg viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 8 3 3 7-7"/>${message.readAt?'<path d="m9 10 1 1 7-7"/>':''}</svg></span>`:''}</small>`:''}</div></div>`;
       }).join('') || `<p class="muted chat-empty">${support?'Напишите, чем вам помочь.':'Сообщений пока нет. Напишите первым.'}</p>`;
       if (messages.dataset.content!==html) {
         const stick=!messages.dataset.content || messages.scrollHeight-messages.scrollTop-messages.clientHeight<60;
@@ -1300,6 +1138,10 @@ async function updateChat(surface) {
       }
       if (!support && incoming && !document.hidden && messages.scrollHeight-messages.scrollTop-messages.clientHeight<60) {
         await api('chat/read',{peer,through:incoming.id});
+        if (chatListCache?.userId===state.user?.id) chatListCache=undefined;
+        const list=view.querySelector('[data-chat-list]');
+        if (list) void updateChat(list);
+        void refreshNotifications();
       }
     }
     const status=view.querySelector('[data-chat-status]');
@@ -1332,10 +1174,10 @@ async function updateChat(surface) {
 }
 function reviewPanel() {
   const {status,text} = state.review || {};
-  const labels={pending:'На проверке',approved:'Опубликована',changes:'Нужны исправления'};
+  const labels={pending:'На проверке',approved:'Опубликована',changes:'Нужны исправления',rejected:'Заявка отклонена',archived:'Анкета в архиве'};
   if (!labels[status]) return '';
   return `<section class="review-status"><strong>${labels[status]}</strong>
-    <p>${status==='approved'?'Анкета видна спортсменам.':status==='changes'?esc(text):'Анкета появится в поиске после одобрения.'}</p></section>`;
+    <p>${status==='approved'?'Анкета видна спортсменам.':['changes','rejected'].includes(status)?esc(text):status==='archived'?'Анкета скрыта из поиска.':'Анкета появится в поиске после одобрения.'}</p></section>`;
 }
 const workspaceDock=document.createElement('nav');
 workspaceDock.className='workspace-dock';
@@ -1363,6 +1205,16 @@ WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
 ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 */
+const menuIcons={
+  'calendar-days': `<svg class="drawer-icon" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M8 2v3" /> <path d="M16 2v3" /> <rect x="3" y="3" width="18" height="18" rx="2" /> <path d="M3 9h18" /> <path d="M8 13h.01" /> <path d="M12 13h.01" /> <path d="M16 13h.01" /> <path d="M8 17h.01" /> <path d="M12 17h.01" /> <path d="M16 17h.01" /> </svg>`,
+  'clipboard-list': `<svg class="drawer-icon" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <rect width="8" height="4" x="8" y="2" rx="1" ry="1" /> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /> <path d="M12 11h4" /> <path d="M12 16h4" /> <path d="M8 11h.01" /> <path d="M8 16h.01" /> </svg>`,
+  'life-buoy': `<svg class="drawer-icon" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="10" /> <path d="m4.93 4.93 4.24 4.24" /> <path d="m14.83 9.17 4.24-4.24" /> <path d="m14.83 14.83 4.24 4.24" /> <path d="m9.17 14.83-4.24 4.24" /> <circle cx="12" cy="12" r="4" /> </svg>`,
+  'menu': `<svg class="drawer-icon" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" /> </svg>`,
+  'pencil': `<svg class="drawer-icon" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /> <path d="m15 5 4 4" /> </svg>`,
+  'search': `<svg class="drawer-icon" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg>`,
+  'users': `<svg class="drawer-icon" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <path d="M16 3.128a4 4 0 0 1 0 7.744" /> <path d="M22 21v-2a4 4 0 0 0-3-3.87" /> <circle cx="9" cy="7" r="4" /> </svg>`,
+  'x': `<svg class="drawer-icon" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg>`,
+};
 const workspaceIcons={
   home: `<svg class="dock-icon" aria-hidden="true" focusable="false"
   xmlns="http://www.w3.org/2000/svg"
@@ -1408,14 +1260,16 @@ const workspaceIcons={
 };
 function workspaceNav(route) {
   if (adminSite && state.isAdmin) {
+    delete workspaceDock.dataset.items;
     const active=['chat','chats'].includes(route)?'chats':route==='support'?'support':'users';
     workspaceDock.innerHTML=[['users','Пользователи','profile'],['chats','Чаты','chats'],['support','Обращения','chats']].map(([id,label,icon])=>
       `<a href="#${id}" ${active===id?'aria-current="page"':''}>${workspaceIcons[icon]}<span>${label}</span></a>`).join('');
     return '';
   }
-  const active=['chat','chats'].includes(route)?'chats':['profile','edit-profile','settings',''].includes(route)?'profile':'home';
-  workspaceDock.innerHTML=[['home','Главная'],['chats','Чаты'],['profile','Профиль']].map(([id,label])=>
-    `<a href="#${id}" ${active===id?'aria-current="page"':''}>${workspaceIcons[id]}
+  const active=['chat','chats'].includes(route)?'chats':route==='settings'?'settings':['profile','edit-profile',''].includes(route)?'profile':'home';
+  workspaceDock.dataset.items='4';
+  workspaceDock.innerHTML=[['home','Главная'],['chats','Чаты'],['profile','Профиль'],['settings','Настройки']].map(([id,label])=>
+    `<a href="#${id}" ${active===id?'aria-current="page"':''}>${workspaceIcons[id]||'<svg class="dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="17" r="2" fill="currentColor"/></svg>'}
       <span>${label}</span>${id==='chats'?'<span data-unread-badge hidden></span>':''}</a>`).join('');
   return '';
 }
@@ -1439,26 +1293,71 @@ const accountProviderIcons={
         </g>
     </g>
 </svg>`,
-  github: `<svg aria-hidden="true" focusable="false" fill="#24292f" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>GitHub</title><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>`,
-  discord: `<svg aria-hidden="true" focusable="false" fill="#5865f2" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>Discord</title><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>`
 };
+function signInMethods(account) {
+  const google=account.identities?.find(item=>item.provider==='google');
+  const email=(account.emailVerified && account.email) || account.emails?.[0];
+  return `<h2>Способы входа</h2><div class="profile-sign-in-grid">
+    <div class="profile-sign-in-card">${accountProviderIcons.google}<div><strong>Google</strong>
+      <small>${google?'Подключён':'Не подключён'}</small>
+      ${google?.email?`<span>${esc(google.email)}</span>`:''}</div></div>
+    <div class="profile-sign-in-card"><svg class="profile-email-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg><div><strong>Код на почту</strong>
+      <small>${email?'Доступен':'Нет подтверждённой почты'}</small>
+      ${email?`<span>${esc(email)}</span>`:''}</div></div>
+  </div>`;
+}
+
+let signInAccountRequest;
+function loadSignInAccount() {
+  const owner=state.account?.id || state.user?.id;
+  if (signInAccountRequest?.owner===owner && signInAccountRequest) return signInAccountRequest.promise;
+  const request={owner};
+  request.promise=api('auth/session').then(({account})=>{
+    if (!account && signInAccountRequest===request) signInAccountRequest=undefined;
+    return account;
+  }).catch(error=>{
+    if (signInAccountRequest===request) signInAccountRequest=undefined;
+    throw error;
+  });
+  signInAccountRequest=request;
+  return request.promise;
+}
+
+function renderAthleteMetroChoices(picker) {
+  const query=picker.querySelector('input[type=search]');
+  const list=picker.querySelector('[data-athlete-metro-options]');
+  list.innerHTML=coachMetroOptions(query.value,'athlete')+
+    '<button type="button" class="metro-option" data-athlete-station="">Без станции</button>';
+  for (const option of list.querySelectorAll('[data-athlete-station]')) {
+    option.setAttribute('aria-pressed',String(option.dataset.athleteStation===picker.dataset.athleteStation));
+  }
+}
+
+async function showAthleteSignIn(surface) {
+  try {
+    const account=await loadSignInAccount();
+    if (surface.isConnected && account) {
+      surface.innerHTML=signInMethods(account);
+      return;
+    }
+  } catch {}
+  finally { surface.removeAttribute('aria-busy'); }
+  if (surface.isConnected) surface.querySelector('[role="status"]').textContent='Не удалось загрузить способы входа.';
+}
+
 async function showCoachAccount(surface) {
-  const [{account},{providers=[]}]=await Promise.all([api('auth/session'),api('auth/providers')]);
+  const account=await loadSignInAccount();
   if (!surface.isConnected) return;
   if (!account) {
     surface.innerHTML='<h1>Профиль</h1><a class="button primary" href="/auth/start">Войти в аккаунт</a>';
     return;
   }
-  const labels={google:'Google',github:'GitHub',discord:'Discord'};
   const coach=coachApp ? state.ownCoach : null;
   const firstName=coachApp ? coach?.firstName : account.firstName;
   const lastName=coachApp ? coach?.lastName : account.lastName;
   const displayName=coach?.name||[firstName,lastName].filter(Boolean).join(' ')||(!coachApp && state.user?.name)||'Профиль';
   const photo=coach?.hasPhoto ? '/photo/'+encodeURIComponent(coach.id) : '';
   const initials=displayName.trim().split(/\s+/).slice(0,2).map(part=>part.charAt(0)).join('').toLocaleUpperCase('ru');
-  const providerEmail=account.identities?.find(method=>method.email);
-  const email=account.email||providerEmail?.email;
-  const emails=[...new Set([account.email,...(account.emails||[]),...(account.identities||[]).map(method=>method.email)].filter(Boolean))];
   const created=Number.isFinite(Date.parse(account.createdAt))
     ? new Intl.DateTimeFormat('ru-RU',{dateStyle:'long',timeZone:'Europe/Moscow'}).format(new Date(account.createdAt)) : '—';
   surface.innerHTML=`<h1>Профиль</h1><article class="account-profile-card">
@@ -1467,110 +1366,107 @@ async function showCoachAccount(surface) {
       <div><dt>Имя</dt><dd>${esc(firstName||'—')}</dd></div>
       <div><dt>Фамилия</dt><dd>${esc(lastName||'—')}</dd></div>
       ${coach?.patronymic?`<div><dt>Отчество</dt><dd>${esc(coach.patronymic)}</dd></div>`:''}
-      <div><dt>Email</dt><dd class="account-email-row"><span>${esc(email||'—')}
-        ${account.email && account.emailVerified?'<small class="account-verified">Подтверждён</small>':!account.email && providerEmail?`<small>Из аккаунта ${esc(labels[providerEmail.provider]||providerEmail.provider)}</small>`:''}</span>
-        <button type="button" class="account-add-email" aria-label="Добавить email">+</button></dd></div>
       <div><dt>Дата создания</dt><dd>${esc(created)}</dd></div>
     </dl>
     ${coach?`<section class="account-resume"><div class="row"><h2>Анкета тренера</h2><a class="button" href="#edit-profile">Редактировать</a></div><p class="tag">${esc(coach.sport)}</p>${coachResumeDetails(coach)}</section>`:''}
-    <section class="account-methods"><h2>Способы входа</h2><p class="muted">Добавьте другую почту или аккаунт, чтобы входить в этот же профиль.</p>
-    ${emails.length?`<ul class="account-emails">${emails.map(email=>`<li>${esc(email)}</li>`).join('')}</ul>`:''}
-    <div class="account-providers">${Object.entries(labels).map(([id,label])=>{
-      const linked=account.identities?.some(method=>method.provider===id);
-      const available=providers.some(provider=>provider.provider===id && provider.available);
-      if (linked) return `<div class="account-provider-linked">${accountProviderIcons[id]}<span>${label}<small>Подключён</small></span></div>`;
-      return `<button type="button" data-account-provider="${id}" ${available?'':'disabled'}>${accountProviderIcons[id]}<span>${label}</span></button>`;
-    }).join('')}</div>
-    <form><label>Другой email<input type="email" name="email" autocomplete="email" placeholder="name@example.com" required></label>
-      <label data-code-row hidden>Код из письма<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" disabled></label>
-      <button class="primary" data-account-submit>Отправить код</button>
-      <button type="button" data-account-resend hidden>Отправить код ещё раз</button></form>
-    <p data-account-status role="status"></p></section>
-    ${pushSettingsPanel()}
-    <button type="button" class="account-logout" data-logout>Выйти из аккаунта</button></article>`;
-  const status=surface.querySelector('[data-account-status]');
-  for (const button of surface.querySelectorAll('[data-account-provider]:not(:disabled)')) {
-    button.addEventListener('click',async ()=>{
-      button.disabled=true;
-      button.setAttribute('aria-busy','true');
-      try {
-        const {url}=await api('auth/oauth/'+button.dataset.accountProvider+'/start',{link:true});
-        location.assign(url);
-      } catch(error) { status.textContent=error.message; button.disabled=false; button.removeAttribute('aria-busy'); }
-    });
-  }
-  const form=surface.querySelector('form');
-  surface.querySelector('.account-add-email').addEventListener('click',()=>form.elements.email.focus());
-  const submit=form.querySelector('[data-account-submit]');
-  const resend=form.querySelector('[data-account-resend]');
-  let challenge;
-  let busy=false;
-  async function submitEmail(retry=false) {
-    if (busy) return;
-    busy=true;
-    submit.disabled=resend.disabled=true;
-    status.textContent='';
-    try {
-      if (challenge && !retry) {
-        await api('auth/email/verify',{challengeId:challenge,code:form.elements.code.value});
-        if (surface.isConnected) {
-          await showCoachAccount(surface);
-          surface.querySelector('[data-account-status]').textContent='Email подтверждён.';
-        }
-        return;
-      }
-      const result=retry
-        ?await api('auth/email/resend',{challengeId:challenge})
-        :await api('account/email/start',{email:form.elements.email.value});
-      challenge=result.mailChallenge.challengeId;
-      form.elements.email.readOnly=true;
-      form.elements.code.value='';
-      form.elements.code.disabled=false;
-      form.elements.code.required=true;
-      form.querySelector('[data-code-row]').hidden=false;
-      submit.textContent='Подтвердить email';
-      resend.hidden=false;
-      form.elements.code.focus();
-      status.textContent='Код отправлен на почту.';
-    } catch(error) { status.textContent=error.message; }
-    finally { busy=false; submit.disabled=resend.disabled=false; }
-  }
-  form.addEventListener('submit',event=>{
-    event.preventDefault();
-    event.stopPropagation();
-    void submitEmail();
-  });
-  resend.addEventListener('click',()=>void submitEmail(true));
+    <section class="account-methods">${signInMethods(account)}</section>
+    ${profileActions()}</article>`;
 }
+
 function workspaceHome() {
   if (!coachApp) {
-    const links=[['/#search','Найти тренера'],['/#catalog','Все тренеры'],['/#requests','Мои заявки'],['/#cabinet','Тренировки']];
-    const actions=links.map(([href,label])=>`<a class="button" href="${href}">${label}</a>`).join('');
-    return `<article><h1>Главная</h1><div class="location-tools">${actions}</div></article>`;
+    return `<section class="athlete-home"><article class="athlete-home-hero">
+      <h1>Найти тренера</h1><p>Выбери спорт, станцию метро и радиус поиска.</p>
+      <a class="button primary" href="#search" data-start-search>Начать поиск</a>
+    </article></section>`;
   }
   const coach=state.ownCoach;
-  if (!coach) return '<article><h1>Главная</h1></article>';
+  if (!coach) return '<article><h1>Анкета тренера</h1><p>Добавьте фото, специализацию и условия занятий.</p><a class="button primary" href="#edit-profile">Заполнить анкету</a></article>';
   const {viewers=0,past=0,upcoming=0,days=[]}=state.coachStats||{};
   const peak=Math.max(1,...days.flatMap(day=>[day.views,day.trainings]));
-  return `<section class="coach-overview"><h1>Главная</h1>
-    <div class="coach-profile-page">${reviewPanel()}${trainerPage(coach.id)}</div>
+  const now=Date.now();
+  const upcomingBookings=(state.bookings||[]).filter(booking=>Date.parse(booking.time)>now);
+  const needsReply=upcomingBookings.filter(booking=>booking.status==='pending'&&!booking.agreed?.includes(state.user.id));
+  const next=upcomingBookings.filter(booking=>booking.status==='confirmed')
+    .sort((first,second)=>Date.parse(first.time)-Date.parse(second.time))[0];
+  const name=coach.name||'Тренер';
+  const initials=name.trim().split(/\s+/).slice(0,2).map(part=>part.charAt(0)).join('').toLocaleUpperCase('ru');
+  return `<section class="coach-overview coach-dashboard">
+    <article class="coach-dashboard-hero">
+      <div class="coach-dashboard-identity">
+        <div class="coach-dashboard-avatar" aria-hidden="true"><span>${esc(initials)}</span>
+          ${coach.hasPhoto?`<img src="/photo/${encodeURIComponent(coach.id)}" alt="">`:''}
+        </div>
+        <div><h1>Кабинет тренера</h1><p class="coach-dashboard-name">${esc(name)}</p></div>
+      </div>
+      <div class="coach-dashboard-actions">
+        <a class="button primary" href="#edit-profile">${menuIcons.pencil} Редактировать анкету</a>
+        <a class="button" href="#chats">${workspaceIcons.chats} Чаты</a>
+        <a class="button" href="#cabinet">${menuIcons['calendar-days']} Тренировки</a>
+        <a class="button" href="#requests">${menuIcons['clipboard-list']} Заявки спортсменов</a>
+      </div>
+    </article>
+    ${needsReply.length?`<article class="coach-dashboard-attention">
+      <div><h2>Нужно ваше подтверждение <span class="tag">${needsReply.length}</span></h2>
+      <p class="muted">Откройте тренировки, чтобы ответить спортсменам.</p></div>
+      <a class="button primary" href="#cabinet/reply">Ответить на заявки</a>
+    </article>`:''}
+    <div class="coach-dashboard-summary">
+      <article class="coach-next-training"><h2>Ближайшая тренировка</h2>
+        ${next?`<p><strong>${date(next.time)}</strong></p><p class="muted">${esc(next.athleteName||'')} · ${money(next.price)}</p>
+          <a class="button" href="#cabinet/upcoming">К расписанию</a>`:'<p class="muted">Подтверждённых тренировок пока нет.</p>'}
+      </article>
+      <section class="coach-publication" aria-labelledby="coach-publication-title">
+        <h2 id="coach-publication-title">Публичная анкета</h2>
+        ${reviewPanel() || '<p class="muted">Статус публикации пока недоступен.</p>'}
+        <a class="button" href="#profile">Открыть профиль</a>
+      </section>
+    </div>
     <section aria-labelledby="coach-stats-title"><h2 id="coach-stats-title">Статистика</h2>
     <div class="coach-stat-cards"><article><strong>${viewers}</strong>Посетители анкеты за 7 дней</article><article><strong>${past}</strong>Прошедшие тренировки</article><article><strong>${upcoming}</strong>Предстоящие тренировки</article></div>
-    <article class="coach-chart"><h3>Последние 7 дней</h3><div class="coach-chart-key"><span>Просмотры анкеты</span><span>Тренировки</span></div>
+    <article class="coach-chart"><h3>Последние 7 дней</h3>
+    ${!days.some(day=>day.views||day.trainings)?'<p class="muted">За последние 7 дней просмотров и тренировок пока нет.</p>':`
+      <div class="coach-chart-key"><span>Просмотры анкеты</span><span>Тренировки</span></div>
       <ul>${days.map(({day,views,trainings})=>`<li aria-label="${day.slice(8)}.${day.slice(5,7)}: просмотры ${views}, тренировки ${trainings}">
         <div class="coach-chart-bars" aria-hidden="true"><div><small>${views}</small><i style="--height:${views/peak*100}%"></i></div><div><small>${trainings}</small><i style="--height:${trainings/peak*100}%"></i></div></div>
-        <span aria-hidden="true">${day.slice(8)}.${day.slice(5,7)}</span></li>`).join('')}</ul>
-      <p class="muted">Учитываются гости и вошедшие посетители, а также подтверждённые тренировки.</p></article></section></section>`;
+        <span aria-hidden="true">${day.slice(8)}.${day.slice(5,7)}</span></li>`).join('')}</ul>`}
+    </article></section></section>`;
 }
 async function refreshNotifications() {
   if (!state?.user || document.hidden) return;
+  const owner=state.user.id;
+  const request=++notificationRequest;
   try {
     const {messages,unreadChats}=await api('notifications');
+    if (request!==notificationRequest || state.user?.id!==owner) return;
+    if (accountWorkspace && !adminSite && unreadSnapshot?.owner===owner && unreadChats>unreadSnapshot.count) {
+      void playMessageSound();
+      if (!view.querySelector('.chat-panel[data-chat-peer]')) {
+        let alert=document.querySelector('.chat-live-alert');
+        if (!alert) {
+          alert=document.createElement('a');
+          alert.className='chat-live-alert button';
+          alert.href='#chats';
+          alert.setAttribute('role','status');
+          document.body.append(alert);
+        }
+        alert.textContent='Новое сообщение · Открыть чаты';
+        clearTimeout(chatAlertTimer);
+        chatAlertTimer=setTimeout(()=>alert.remove(),6000);
+      }
+    }
+    unreadSnapshot={owner,count:unreadChats};
     const unreadSupport=messages.filter(item=>!item.read).length;
     const count=unreadSupport+unreadChats;
     for (const badge of document.querySelectorAll('[data-unread-badge]')) {
       badge.textContent=String(count);
       badge.hidden=!count;
+    }
+    for (const badge of document.querySelectorAll('[data-menu-unread]')) {
+      const unread=badge.dataset.menuUnread==='chats'?unreadChats:unreadSupport;
+      badge.textContent=String(unread);
+      badge.hidden=!unread;
+      badge.setAttribute('aria-label',`Непрочитанных: ${unread}`);
     }
     const supportBadge=document.querySelector('[data-support-unread]');
     if (supportBadge) {
@@ -1583,14 +1479,9 @@ async function refreshNotifications() {
 }
 async function showModeration(surface, tab) {
   if (tab==='users') return showAdminUsers(surface);
+  if (tab==='support') return showAdminSupport(surface);
   const {queue,tickets}=await api('moderation');
   if (!surface.isConnected) return;
-  if (tab==='support') {
-    surface.innerHTML=`<h1>Обращения</h1>${tickets.map(ticket=>`<article><h2>${esc(ticket.name)}</h2><p>${esc(ticket.text)}</p>
-      ${ticket.subjectId || ticket.peerId ? `<p>ID пользователя: <code>${esc(ticket.subjectNumber??(ticket.subjectId||ticket.peerId))}</code></p>` : ''}
-      <form data-form="moderation-respond" data-id="${esc(ticket.id)}"><label>Ответ<textarea name="text" maxlength="1500" required></textarea></label><button class="primary">Ответить и закрыть</button></form></article>`).join('')||'<p class="muted">Открытых обращений нет.</p>'}`;
-    return;
-  }
   surface.innerHTML=`<h1>Администрирование</h1><h2>Анкеты на проверке</h2>${queue.map(({profile,review})=>`<article class="moderation-card">
     <img class="moderation-photo" src="/photo/${encodeURIComponent(profile.id)}" alt="Фото тренера"><div><h3>${esc(profile.name)}</h3>
     <p>${esc(profile.sport)} · ${esc(profile.place)} · ${money(profile.price)}</p><p>${esc(profile.specialty)}</p><p>${esc(profile.skills)}</p>
@@ -1606,24 +1497,40 @@ async function showModeration(surface, tab) {
 
 
 }
-const adminUsersFilters={q:'',page:1};
+const adminUsersFilters={q:'',page:1,order:'asc',status:''};
 async function showAdminUsers(surface) {
-  surface.innerHTML=`<h1>Пользователи</h1><article class="admin-user-search">
+  surface.innerHTML=`<div class="admin-heading"><h1>Пользователи</h1></div><article class="admin-user-search">
     <label>Поиск по ID или имени<input type="search" maxlength="100" placeholder="Например, 12 или Иванов" value="${esc(adminUsersFilters.q)}"></label>
-  </article><div data-user-results></div>`;
+    <label>Порядок по ID<select name="order">
+      <option value="asc" ${adminUsersFilters.order==='asc'?'selected':''}>Сначала меньшие ID</option>
+      <option value="desc" ${adminUsersFilters.order==='desc'?'selected':''}>Сначала большие ID</option>
+    </select></label>
+  </article><div class="location-tools admin-user-filters" aria-label="Фильтр пользователей">
+    <button type="button" data-users-status="">Все пользователи</button>
+    <button type="button" data-users-status="pending">На проверке <span data-pending-count></span></button>
+  </div><div data-user-results></div>
+`;
   const results=surface.querySelector('[data-user-results]');
   let version=0,timer;
   const load=async()=>{
     const request=++version;
     const query=new URLSearchParams({view:'users',...adminUsersFilters});
-    const {users,page,pages,total}=await api('moderation?'+query);
+    const {users,page,pages,total,pendingCount,start}=await api('moderation?'+query);
     if (!surface.isConnected || request!==version) return;
     adminUsersFilters.page=page;
-    results.innerHTML=`<p class="muted" role="status">Найдено: ${total}</p><div class="chat-list">${users.map((user,index)=>`
-      <button type="button" class="chat-preview admin-user-row" data-user-index="${index}">
-        <span class="chat-avatar"><strong>#${esc(user.profileNumber)}</strong></span>
-        <span class="chat-preview-copy"><strong>${esc(user.name)}</strong><small>${user.role==='coach'?'Тренер':'Спортсмен'} · ${user.banned?'Заблокирован':({pending:'На проверке',approved:'Опубликован',changes:'На доработке'}[user.review?.status]||'Активен')}</small></span>
-        <span aria-hidden="true">›</span>
+    surface.querySelector('[data-pending-count]').textContent=pendingCount ? `(${pendingCount})` : '';
+    for (const filter of surface.querySelectorAll('[data-users-status]')) {
+      const selected=filter.dataset.usersStatus===adminUsersFilters.status;
+      filter.classList.toggle('primary',selected);
+      filter.setAttribute('aria-pressed',String(selected));
+    }
+    results.innerHTML=`<p class="muted" role="status">Найдено: ${total}</p><div class="admin-user-grid">${users.map((user,index)=>`
+      <button type="button" class="admin-user-row" data-user-index="${index}">
+        <span class="admin-user-number"><span aria-label="Номер в списке">${start+index+1}.</span>
+        <span class="admin-user-id">ID ${esc(user.profileNumber??'—')}</span></span>
+        <span class="admin-user-copy"><strong>${esc(user.name)}</strong><small>${user.role==='coach'?'Тренер':'Спортсмен'}</small>
+          <span class="admin-user-status" data-banned="${!!user.banned}">${user.banned?'Заблокирован':({pending:'На проверке',approved:'Опубликован',changes:'На доработке',rejected:'Отклонена',archived:'В архиве',draft:'Черновик'}[user.review?.status]||'Активен')}</span></span>
+        ${backIcon}
       </button>`).join('')||'<p>Пользователи не найдены.</p>'}</div>
       ${pages>1?`<nav class="row admin-pagination" aria-label="Страницы пользователей">
         <button type="button" data-user-page="${page-1}" ${page===1?'disabled':''}>Назад</button>
@@ -1647,37 +1554,86 @@ async function showAdminUsers(surface) {
     clearTimeout(timer);
     timer=setTimeout(()=>{if(surface.isConnected) void run(load);},220);
   });
+  surface.querySelector('select').addEventListener('change',event=>{
+    clearTimeout(timer);
+    adminUsersFilters.order=event.target.value;
+    adminUsersFilters.page=1;
+    void run(load);
+  });
+  for (const filter of surface.querySelectorAll('[data-users-status]')) {
+    filter.addEventListener('click',()=>{
+      clearTimeout(timer);
+      adminUsersFilters.status=filter.dataset.usersStatus;
+      adminUsersFilters.page=1;
+      void run(load);
+    });
+  }
   await load();
+}
+async function loadAdminUserActions(dialog,user) {
+  const {bookings,addRole,canAdd}=await api('moderation?view=user&id='+encodeURIComponent(user.id));
+  if (!dialog.isConnected) return;
+  const actions=dialog.querySelector('[data-admin-user-actions]');
+  actions.innerHTML=`<section class="admin-profile-section admin-user-bookings"><h3>Предстоящие тренировки</h3>
+    ${bookings.map(booking=>`<details>
+      <summary>${esc(booking.partnerName||'Участник')} · ${esc(date(booking.time))} · ${booking.status==='confirmed'?'Подтверждена':'На согласовании'}</summary>
+      <form data-form="admin-booking" data-id="${esc(booking.id)}" data-version="${esc(booking.version)}">
+        <label>Причина изменения<input name="reason" maxlength="300" required></label>
+        ${timeInput(booking.time)}
+        <div class="location-tools"><button type="submit" value="move">Перенести тренировку</button>
+        <button type="submit" value="cancel">Отменить тренировку</button></div>
+      </form></details>`).join('')||'<p class="muted">Тренировок пока нет.</p>'}</section>
+    ${canAdd?`<form data-form="admin-profile" data-id="${esc(user.id)}" data-role="${addRole}">
+      <button type="submit" value="add">Добавить анкету ${addRole==='coach'?'тренера':'спортсмена'}</button></form>`:''}`;
 }
 function openAdminUser(surface,user) {
   const {profile,review}=user;
   const dialog=document.createElement('dialog');
   dialog.className='chat-contact-dialog admin-user-dialog';
-  dialog.setAttribute('aria-label','Анкета пользователя');
-  const facts=profile?[
+  dialog.dataset.userId=user.id;
+  dialog.setAttribute('aria-labelledby','admin-profile-title');
+  const name=profile?.name||user.name||'Пользователь';
+  const initials=name.trim().split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join('').toLocaleUpperCase('ru');
+  const facts=(profile?[
     ['Вид спорта',profile.sport],['Метро',profile.place],['Специализация',profile.specialty],['Навыки',profile.skills],
     ['Опыт',profile.experience],['Стаж',profile.years],['Обучение и работа',profile.workHistory],['Сертификаты',profile.certificates],['Стоимость',Number.isFinite(profile.price)?money(profile.price):'']
-  ]:[['Цель тренировок',user.goal],['Удобное метро',user.metro]];
-  dialog.innerHTML=`<div class="row"><strong>ID #${esc(user.profileNumber)}</strong><button type="button" data-close-user aria-label="Закрыть анкету">✕</button></div>
-    ${profile?.hasPhoto?`<img class="moderation-photo" src="/photo/${encodeURIComponent(user.id)}" alt="Фото тренера">`:''}
-    <h2>${esc(profile?.name||user.name)}</h2><p class="muted">${user.role==='coach'?'Тренер':'Спортсмен'} · ${user.banned?'Аккаунт заблокирован':'Аккаунт активен'}</p>
-    <dl>${facts.filter(([,value])=>value!==undefined && value!==null && value!=='').map(([label,value])=>`<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>
+  ]:[['Цель тренировок',user.goal],['Удобное метро',user.metro]]).filter(([,value])=>value!==undefined && value!==null && value!=='');
+  dialog.innerHTML=`<div class="admin-profile-header">
+    <div class="admin-profile-avatar" aria-hidden="true">${esc(initials||'—')}</div>
+    <div class="admin-profile-identity">
+      <h2 id="admin-profile-title" tabindex="-1" autofocus>${esc(name)}</h2>
+      <p><span>ID #${esc(user.profileNumber)}</span><span>${user.role==='coach'?'Тренер':'Спортсмен'}</span>
+        <span class="admin-user-status" data-banned="${!!user.banned}">${user.banned?'Заблокирован':'Активен'}</span></p>
+    </div>
+    <button type="button" class="admin-profile-close" data-close-user aria-label="Закрыть анкету">×</button>
+  </div><div class="admin-profile-body">
+    ${profile?.hasPhoto?`<img class="admin-profile-photo" src="/photo/${encodeURIComponent(user.id)}" alt="Фото тренера">`:''}
+    ${facts.length?`<section class="admin-profile-section"><h3>Данные анкеты</h3><dl>${facts.map(([label,value])=>`<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl></section>`:''}
     ${profile?.hasCertificate?`<div class="trainer-certificates">${coachCertificateLinks(profile)}</div>`: ''}
     ${review?.text?`<p class="muted">${esc(review.text)}</p>`:''}
     ${['pending','approved'].includes(review?.status)?`
       <form data-form="moderation-review" data-id="${esc(user.id)}" data-version="${review.version}">
-        <label>Замечания к анкете<textarea name="text" maxlength="1500" placeholder="Что тренеру нужно исправить"></textarea></label>
+        <label>Причина решения<textarea name="text" maxlength="1500" placeholder="Что тренеру нужно исправить"></textarea></label>
         <div class="location-tools">${review.status==='pending'?'<button class="primary" value="approved">Одобрить</button>':''}
-        <button value="changes">Вернуть на доработку</button></div>
+        <button value="changes">Вернуть на доработку</button>
+        ${review.status==='pending'?'<button value="rejected">Отклонить заявку</button>':''}</div>
       </form>`:''}
-    <details class="admin-account-actions"><summary>Управление аккаунтом</summary>
+    ${profile?`<form data-form="admin-profile" data-id="${esc(user.id)}" data-version="${review.version}">
+      <button type="submit" value="${review.status==='archived'?'restore':'archive'}">${review.status==='archived'?'Вернуть из архива':'Убрать анкету в архив'}</button></form>`:''}
+    <div data-admin-user-actions><p class="muted">Загружаем тренировки…</p></div>
+    <details class="admin-profile-section admin-profile-controls"><summary>Управление аккаунтом ${backIcon}</summary>
       <form data-form="admin-account-ban" data-id="${esc(user.id)}" data-banned="${!user.banned}">
         <button>${user.banned?'Разблокировать':'Заблокировать аккаунт'}</button>
-      </form></details>`;
+      </form></details></div>`;
+  const opener=document.activeElement;
   surface.append(dialog);
   dialog.querySelector('[data-close-user]').onclick=()=>dialog.close();
-  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  dialog.addEventListener('close',()=>{
+    dialog.remove();
+    if (opener?.isConnected) opener.focus({preventScroll:true});
+  },{once:true});
   dialog.showModal();
+  void run(()=>loadAdminUserActions(dialog,user));
 }
 async function showAdminChats(surface) {
   const {dialogs=[]}=await api('moderation');
@@ -1689,97 +1645,210 @@ async function showAdminChats(surface) {
       <span class="chat-preview-meta">${dialog.time?chatPreviewDay.format(dialog.time):''}</span>
     </a>`).join('')||'<p class="muted">Диалогов пока нет.</p>'}</div>`;
 }
-function openAdminChat(coach,athlete) {
+function adminSupportReadKey(userId) {
+  const admin=state.account?.id||state.user?.id;
+  return admin?`svoy-admin-support-read:${admin}:${userId}`:'';
+}
+function adminSupportUnread(item) {
+  const key=adminSupportReadKey(item.userId);
+  try { return Number(item.lastPendingAt)>Number(key && localStorage.getItem(key)); }
+  catch { return Boolean(item.lastPendingAt); }
+}
+function markAdminSupportRead(userId,messages) {
+  if (document.hidden) return;
+  const key=adminSupportReadKey(userId);
+  if (!key) return;
+  const last=messages.reduce((time,message)=>message.sender===userId?Math.max(time,Number(message.time)||0):time,0);
+  try {
+    if (last>Number(localStorage.getItem(key))) localStorage.setItem(key,String(last));
+  } catch {}
+}
+async function showAdminSupport(surface) {
+  const {threads,reports}=await api('moderation?view=support');
+  if (!surface.isConnected) return;
+  const preview=(item,report=false)=>`<a class="chat-preview" href="#support/${encodeURIComponent(item.userId)}${report?'/'+encodeURIComponent(item.id):''}">
+      <span class="chat-avatar"><span class="chat-avatar-shape"></span></span>
+      <span class="chat-preview-copy"><strong>${esc(item.name||'Пользователь')}</strong><small>${esc(item.text||'')}</small></span>
+      <span class="chat-preview-meta">${item.time?chatPreviewDay.format(item.time):''}
+        ${!report&&adminSupportUnread(item)?'<span class="chat-unread" aria-label="Новое сообщение">Новое</span>':''}</span>
+    </a>`;
+  const html=`<h1>Обращения</h1>
+    ${reports.length?`<h2>Жалобы</h2><div class="chat-list">${reports.map(item=>preview(item,true)).join('')}</div>`:''}
+    <h2>Диалоги с поддержкой</h2><div class="chat-list">${threads.map(item=>preview(item)).join('')||'<p class="chat-empty">Обращений пока нет.</p>'}</div>`;
+  if (surface.dataset.content!==html) {
+    surface.innerHTML=html;
+    surface.dataset.content=html;
+  }
+}
+
+const adminChatBookings=new WeakMap();
+function openAdminBookingEditor(panel) {
+  const dialog=panel.querySelector('[data-admin-booking-editor]');
+  const content=dialog.querySelector('[data-booking-editor-content]');
+  const {bookings,athleteName,peer}=adminChatBookings.get(panel)||{bookings:[]};
+  content.innerHTML=bookings.map(booking=>`<details class="admin-chat-booking">
+    <summary><strong>${esc(date(booking.time))}</strong> <small>${booking.status==='confirmed'?'Подтверждена':'На согласовании'}</small></summary>
+    <form data-form="admin-booking" data-id="${esc(booking.id)}" data-version="${esc(booking.version)}">
+      ${timeInput(booking.time)}
+      <label>Дополнительные детали<textarea name="details" rows="3" maxlength="600" placeholder="Место встречи, ориентир или что взять с собой">${esc(booking.details||'')}</textarea></label>
+      <label>По чьей просьбе<select name="requestedBy">
+        <option value="">Не указано</option>
+        <option value="athlete">Спортсмен · ${esc(athleteName||'')}</option>
+        <option value="coach">Тренер · ${esc(peer?.name||'')}</option>
+      </select></label>
+      <label>Причина изменения<input name="reason" maxlength="300" required></label>
+      <div class="admin-booking-buttons">
+        <button type="submit" class="primary" value="edit">Сохранить изменения</button>
+        <button type="submit" value="cancel">Отменить тренировку</button>
+      </div>
+      <p role="status" data-booking-result></p>
+    </form></details>`).join('')||'<p class="muted">Предстоящих тренировок нет.</p>';
+  if (bookings.length===1) content.querySelector('details').open=true;
+  if (!dialog.open) dialog.showModal();
+}
+function openAdminChat(coach,athlete,supportUser='',report='') {
   setWorkspaceDockVisible(false);
-  view.innerHTML=`<section class="chat-panel" data-chat-peer="${esc(coach)}" data-admin-athlete="${esc(athlete)}">
-    <header class="chat-header"><a class="button chat-back" href="#chats" aria-label="К списку чатов">←</a>
-      <div class="chat-peer-heading"><span class="chat-peer-copy"><strong data-admin-chat-title>Диалог</strong></span></div></header>
+  view.innerHTML=`<section class="chat-panel admin-chat-panel" data-chat-peer="${esc(coach)}" data-admin-athlete="${esc(athlete)}" data-admin-support="${esc(supportUser)}" data-report-id="${esc(report)}">
+    <header class="chat-header"><a class="button chat-back" href="${supportUser?'#support':'#chats'}" aria-label="${supportUser?'К обращениям':'К списку чатов'}">${backIcon}</a>
+      <div class="chat-peer-heading"><span class="chat-peer-copy"><strong data-admin-chat-title>Диалог</strong></span></div>
+      ${supportUser?'':'<button type="button" class="admin-chat-training-button" data-open-admin-bookings disabled>Тренировки</button>'}
+    </header>
+    ${report?`<div class="admin-support-report" hidden><strong data-report-title></strong>
+      <button type="button" data-view-evidence>Переписка по жалобе</button>
+      <dialog class="chat-contact-dialog"><form method="dialog"><button aria-label="Закрыть переписку">Закрыть</button></form><div data-evidence></div></dialog>
+    </div>`:''}
     <div class="chat-messages" data-chat-messages role="log" aria-label="Сообщения" tabindex="0"><p class="chat-empty">Загружаем переписку…</p></div>
     <p data-chat-status role="status"></p>
     <form class="chat-compose" data-form="admin-chat-send" hidden>
-      <textarea name="text" aria-label="Сообщение от поддержки" placeholder="Сообщение от поддержки…" rows="1" maxlength="1500" required></textarea>
-      <button type="submit" class="primary" aria-label="Отправить сообщение">↑ <span class="chat-send-label">Отправить</span></button>
-    </form></section>`;
+      <textarea name="text" aria-label="Сообщение" placeholder="${supportUser?'Ответ поддержки…':'Сообщение от администратора…'}" rows="1" maxlength="1500" required></textarea>
+      <button type="submit" class="primary" aria-label="${report?'Ответить и закрыть жалобу':'Отправить сообщение'}">↑ <span class="chat-send-label">${report?'Ответить и закрыть':'Отправить'}</span></button>
+    </form>
+    ${supportUser?'':`<dialog class="chat-contact-dialog admin-booking-editor" data-admin-booking-editor aria-labelledby="admin-booking-editor-title">
+      <form method="dialog" class="admin-booking-editor-head"><h2 id="admin-booking-editor-title">Тренировки в этом чате</h2><button aria-label="Закрыть">×</button></form>
+      <div data-booking-editor-content></div>
+    </dialog>`}</section>`;
   const panel=view.firstElementChild;
-  const form=panel.querySelector('form');
+  const form=panel.querySelector('.chat-compose');
+  panel.querySelector('[data-open-admin-bookings]')?.addEventListener('click',()=>openAdminBookingEditor(panel));
   form.elements.text.addEventListener('keydown',event=>{
-    if(event.key!=='Enter'||event.shiftKey||event.isComposing||event.repeat) return;
+    if(!enterToSend || event.key!=='Enter'||event.shiftKey||event.isComposing||event.repeat) return;
     event.preventDefault();
     if(!form.querySelector('button').disabled) form.requestSubmit();
+  });
+  panel.querySelector('[data-view-evidence]')?.addEventListener('click',async()=>{
+    const dialog=panel.querySelector('dialog');
+    const content=dialog.querySelector('[data-evidence]');
+    content.textContent='Загружаем переписку…';
+    dialog.showModal();
+    try {
+      const result=await api('moderation/conversation?ticket='+encodeURIComponent(report));
+      content.innerHTML=adminChatMessages(result.messages,()=>false);
+    } catch (error) {
+      content.textContent=error.message;
+    }
   });
   void run(()=>loadAdminChat(panel));
   chatTimer=window.setInterval(()=>{if(panel.isConnected && !document.hidden) void loadAdminChat(panel).catch(()=>{});},10000);
 }
 async function loadAdminChat(panel) {
   const history=panel.querySelector('[data-chat-messages]');
-  const query=new URLSearchParams({peer:panel.dataset.chatPeer,athlete:panel.dataset.adminAthlete});
-  const {messages,peer,athleteName,canReply}=await api('moderation/conversation?'+query);
-  if (!panel.isConnected) return;
-  panel.querySelector('[data-admin-chat-title]').textContent=athleteName+' ↔ '+peer.name;
-  panel.querySelector('form').hidden=!canReply;
-  let previousDay='';
-  const html=messages.map(message=>{
-    const day=message.time?chatThreadDay.format(message.time):'';
-    const separator=day && day!==previousDay?`<div class="chat-day"><span>${day}</span></div>`:'';
-    previousDay=day;
-    const right=message.admin||message.sender===peer.id?' own':'';
-    return `${separator}<div class="chat-line${right}"><div class="chat-message${right}"><strong>${esc(message.name)}</strong>
-      <p>${esc(message.text)}</p>${message.time?`<small class="chat-message-meta">${chatPreviewTime.format(message.time)}</small>`:''}</div></div>`;
-  }).join('')||'<p class="chat-empty">Сообщений пока нет.</p>';
+  const supportUser=panel.dataset.adminSupport;
+  const reportId=panel.dataset.reportId;
+  const query=new URLSearchParams(supportUser?
+    {supportUser,report:reportId}:{peer:panel.dataset.chatPeer,athlete:panel.dataset.adminAthlete});
+  const request=Number(panel.dataset.request||0)+1;
+  panel.dataset.request=String(request);
+  const data=await api('moderation/conversation?'+query);
+  if (!panel.isConnected || Number(panel.dataset.request)!==request) return;
+  const {messages,peer,athleteName,canReply,report}=data;
+  if (!supportUser) {
+    adminChatBookings.set(panel,{bookings:data.bookings||[],athleteName,peer});
+    panel.querySelector('[data-open-admin-bookings]').disabled=false;
+  }
+  panel.querySelector('[data-admin-chat-title]').textContent=supportUser?(data.name||'Пользователь'):athleteName+' ↔ '+peer.name;
+  panel.querySelector('.chat-compose').hidden=supportUser?Boolean(reportId&&(!report||report.closed)):!canReply;
+  const reportBar=panel.querySelector('.admin-support-report');
+  if (reportBar && report) {
+    reportBar.hidden=false;
+    reportBar.querySelector('[data-report-title]').textContent='Жалоба'+(report.subjectNumber?` на профиль #${report.subjectNumber}`:'')+(report.closed?' · закрыта':'');
+    reportBar.querySelector('button').hidden=Boolean(report.closed||!report.peerId);
+  }
+  const html=adminChatMessages(messages,message=>supportUser?message.sender==='support':message.admin||message.sender===peer.id);
   if (history.dataset.content!==html) {
     const nearBottom=!history.dataset.content||history.scrollHeight-history.scrollTop-history.clientHeight<60;
     history.innerHTML=html;
     history.dataset.content=html;
     if (nearBottom) history.scrollTop=history.scrollHeight;
   }
+  if (supportUser && history.scrollHeight-history.scrollTop-history.clientHeight<60) {
+    markAdminSupportRead(supportUser,messages);
+  }
+}
+function adminChatMessages(messages,isOwn) {
+  let previousDay='';
+  return messages.map(message=>{
+    const day=message.time?chatThreadDay.format(message.time):'';
+    const separator=day && day!==previousDay?`<div class="chat-day"><span>${day}</span></div>`:'';
+    previousDay=day;
+    const right=isOwn(message)?' own':'';
+    return `${separator}<div class="chat-line${right}"><div class="chat-message${right}">${message.name?`<strong>${esc(message.name)}</strong>`: ''}
+      <p>${esc(message.text)}</p>${message.time?`<small class="chat-message-meta">${chatPreviewTime.format(message.time)}</small>`:''}</div></div>`;
+  }).join('')||'<p class="chat-empty">Сообщений пока нет.</p>';
 }
 function render() {
+  document.querySelector('.chat-live-alert')?.remove();
   stopCoachCamera();
   stopChatUpdates();
-  stopPublicLanding?.();
-  stopPublicLanding=undefined;
-  if (mapResize) { mapResize.disconnect(); mapResize=null; }
-  if (map) { map.destroy(); map=null; circle=null; }
   const [route,id,from,sourceId,sourceTab] = page();
   if (!adminSite && route==='moderation') {
-    location.replace('https://admin.svtp.duckdns.org/account#users');
+    location.replace(accountWorkspace?'#home':'/');
     return;
   }
 
   const user = state.user;
   const account = state.account;
+  if (accountWorkspace && !adminSite) syncChatEvents(user?.needsAthleteProfile || user?.needsCoachProfile ? null : user);
+  if (!accountWorkspace && !coachApp && route==='catalog') {
+    location.replace('/account#catalog');
+    return;
+  }
+  if (!coachApp && ['find','trainers'].includes(route)) {
+    location.replace(route==='trainers' && user?.role==='athlete' ? '/account#catalog' : '#search');
+    return;
+  }
   document.body.toggleAttribute('data-coach-onboarding',coachApp && !!user?.needsCoachProfile);
   const coachCabinet=coachApp && !!user && !user.needsCoachProfile;
   if (coachCabinet && !accountWorkspace) {
-    const coachRoutes=['home','cabinet','chats','chat','profile','edit-profile','notifications','moderation'];
-    location.replace(workspaceUrl+(route==='requests'?'#chats':coachRoutes.includes(route)?location.hash:'#home'));
+    const coachRoutes=['home','cabinet','requests','chats','chat','profile','edit-profile','settings','notifications','moderation'];
+    location.replace(workspaceUrl+(coachRoutes.includes(route)?location.hash:'#home'));
     return;
   }
-  const athleteLinks = `<button type="button" data-open-menu><span class="menu-icon" aria-hidden="true"></span> Меню <span data-unread-badge hidden></span></button>
-    <dialog class="athlete-drawer" aria-label="Меню спортсмена"><div class="drawer-header"><strong>Меню</strong><button type="button" data-close-menu aria-label="Закрыть меню">✕</button></div>
-    <div class="drawer-links"><a class="button" href="/">Главная</a><a class="button" href="/#search">Поиск рядом</a><a class="button" href="/#catalog">Все тренеры</a>
-    <a class="button" href="${workspaceUrl}#chats">Сообщения</a>
-    <a class="button" href="/#requests">Мои заявки</a><a class="button" href="/#cabinet">Тренировки</a><a class="button" href="${workspaceUrl}#profile">Профиль</a><button type="button" data-logout>Выйти</button></div></dialog>`;
+  const sideMenu = user && !adminSite && (!coachApp || coachCabinet) ? `<button type="button" data-open-menu aria-controls="athlete-menu" aria-expanded="false">${menuIcons.menu} Меню <span data-unread-badge hidden></span></button>
+    <dialog id="athlete-menu" class="athlete-drawer" aria-label="${coachApp?'Меню тренера':'Меню спортсмена'}"><div class="drawer-header"><strong>Меню</strong><button type="button" data-close-menu aria-label="Закрыть меню">${menuIcons.x}</button></div>
+    <div class="drawer-links">
+      <a class="button" href="${accountHref('home')}" ${route==='home'?'aria-current="page"':''}>${workspaceIcons.home}<span>Главная</span></a>
+      <a class="button" href="${accountHref('chats')}" ${route==='chats'||route==='chat'?'aria-current="page"':''}>${workspaceIcons.chats}<span>Чаты</span><span data-menu-unread="chats" hidden></span></a>
+      <a class="button" href="${accountHref('profile')}" ${route==='profile'?'aria-current="page"':''}>${workspaceIcons.profile}<span>Мой профиль</span></a>
+      ${coachApp?`<a class="button" href="#edit-profile"> ${menuIcons.pencil}<span>Редактировать анкету</span></a><a class="button" href="#requests" ${route==='requests'?'aria-current="page"':''}>${menuIcons['clipboard-list']}<span>Заявки спортсменов</span></a>`:`<a class="button" href="/account#search" data-start-search>${menuIcons.search}<span>Найти тренера</span></a><a class="button" href="/account#catalog">${menuIcons.users}<span>Все тренеры</span></a><a class="button" href="/account#requests">${menuIcons['clipboard-list']}<span>Мои заявки</span></a>`}
+      <a class="button" href="${coachApp?'#cabinet':'/#cabinet'}">${menuIcons['calendar-days']}<span>Мои тренировки</span></a><a class="button" href="${workspaceUrl}#chat/support">${menuIcons['life-buoy']}<span>Поддержка</span><span data-menu-unread="support" hidden></span></a></div></dialog>` : '';
   const showWorkspaceNav=accountWorkspace && (user || state.isAdmin) && !(coachApp && user?.needsCoachProfile && !state.isAdmin);
   setWorkspaceDockVisible(!!showWorkspaceNav);
-  nav.innerHTML = showWorkspaceNav
-    ? workspaceNav(route)+(user && !coachApp?athleteLinks:'')
-    : coachApp && user?.needsCoachProfile ? '' : user && !coachApp ? athleteLinks : account ? '<a class="button" href="/account#profile">Профиль</a><button data-logout>Выйти</button>' : coachApp ? '' :
-    (route==='catalog'?'':'<a class="button" href="#catalog">Все тренеры</a>')+
+  nav.innerHTML = adminSite && !state.isAdmin ? '<a class="button" href="/auth/start">Войти</a>' : showWorkspaceNav
+    ? workspaceNav(route)+sideMenu
+    : coachApp && user?.needsCoachProfile ? '' : user && !coachApp ? sideMenu : account ? '<a class="button" href="/account#profile">Профиль</a><button data-logout>Выйти</button>' : coachApp ? '' :
     '<a class="button" href="/auth/start">Войти</a><a class="button primary" href="/auth/start?mode=register">Регистрация</a>';
-  if (accountWorkspace) document.querySelector('header a')?.setAttribute('href',coachCabinet?'#home':'/');
-  if (showWorkspaceNav && state.pushKey && route!=='chat') {
-    nav.insertAdjacentHTML('beforeend','<button type="button" data-push-settings="prompt" hidden>Включить уведомления</button>');
-    updatePushButton();
-    void syncPushSettings();
-  }
+  if (accountWorkspace) document.querySelector('header a')?.setAttribute('href',showWorkspaceNav && !adminSite?'#home':'/');
   void refreshNotifications();
-  const accountRoute=['profile','edit-profile','chat','chats','notifications','moderation'].includes(route);
+  const accountRoute=['profile','edit-profile','settings','chat','chats','notifications','moderation'].includes(route);
   if (!accountWorkspace && accountRoute && (user || state.isAdmin)) {
     location.replace(workspaceUrl+location.hash);
     return;
   }
   if (showWorkspaceNav && route==='home' && !adminSite) { view.innerHTML=workspaceHome(); return; }
+  if (accountWorkspace && adminSite && !state.isAdmin) {
+    view.innerHTML='<article><h1>Вход для администраторов</h1><a class="button primary" href="/auth/start">Войти</a></article>';
+    return;
+  }
   if (accountWorkspace && adminSite && ['chat','chats'].includes(route)) {
     if (!state.isAdmin) {
       view.innerHTML='<article><h1>Чаты пользователей</h1><p>Раздел доступен администраторам.</p><a class="button" href="/auth/start">Войти</a></article>';
@@ -1791,19 +1860,48 @@ function render() {
     return;
   }
   if (accountWorkspace && adminSite && state.isAdmin) {
-    view.innerHTML='<section data-moderation><p role="status">Загружаем данные…</p></section>';
+    if (route==='support' && id) { openAdminChat('','',id,from||''); return; }
+    if (route==='support') {
+      view.innerHTML='<section class="chat-inbox" data-admin-support-list><p role="status">Загружаем обращения…</p></section>';
+      const surface=view.firstElementChild;
+      void run(()=>showAdminSupport(surface));
+      chatTimer=window.setInterval(()=>{if(surface.isConnected && !document.hidden) void showAdminSupport(surface).catch(()=>{});},10000);
+      return;
+    }
+    view.innerHTML='<section class="admin-workspace" data-moderation><p role="status">Загружаем данные…</p></section>';
     void run(()=>showModeration(view.querySelector('[data-moderation]'),route==='support'?'support':'users'));
     return;
   }
 
+  if (showWorkspaceNav && route==='settings') {
+    const options=(name,choices,selected)=>choices.map(([value,label])=>`<label>
+      <input type="radio" name="${name}" data-workspace-${name} value="${value}" ${value===selected?'checked':''}><span>${label}</span></label>`).join('');
+    view.innerHTML=`<section class="workspace-settings"><h1>Настройки</h1>
+      <article class="appearance-settings"><h2>Оформление</h2>
+      <fieldset><legend>Тема</legend><div class="appearance-segments">${options('theme',[['system','Системная'],['light','Светлая'],['dark','Тёмная']],chosenTheme||'system')}</div></fieldset>
+      <fieldset><legend>Размер текста</legend><div class="appearance-segments appearance-fonts">${options('text',[['normal','Обычный'],['large','Крупный'],['xlarge','Очень крупный']],chosenTextSize||'normal')}</div></fieldset>
+      <label class="settings-toggle"><span><strong>Меньше анимации</strong><small>Убирает анимацию переходов и смены темы.</small></span><input type="checkbox" role="switch" data-workspace-motion ${limitMotion?'checked':''}></label>
+      </article>${pushSettingsPanel()}
+      <article><h2>Чаты</h2>
+        <label class="settings-toggle"><span><strong>Отправлять по Enter</strong><small>При выключении Enter добавляет новую строку.</small></span><input type="checkbox" role="switch" data-workspace-enter ${enterToSend?'checked':''}></label>
+      </article>
+      <article><h2 id="settings-account">Аккаунт</h2><nav class="settings-links" aria-labelledby="settings-account">
+        <a class="button" href="#profile">${workspaceIcons.profile}<span><strong>Мой профиль</strong><small>Личные данные и способы входа</small></span>${backIcon}</a>
+        <a class="button" href="#chat/support">${workspaceIcons.chats}<span><strong>Поддержка</strong><small>Открыть чат с поддержкой</small></span>${backIcon}</a>
+      </nav></article></section>`;
+    void syncPushSettings();
+    return;
+  }
   if (accountWorkspace && route==='notifications' && user) {
     location.replace('#chat/support'); return;
   }
   if (accountWorkspace && !user && !account) {
-    view.innerHTML='<article><h1>Личный кабинет</h1><a class="button primary" href="/auth/start">Войти</a></article>'; return;
+    view.innerHTML=coachApp?`<article class="coach-sign-in"><h1>Кабинет тренера</h1>
+      <div class="coach-landing-actions"><a class="button primary" href="/auth/start">Войти</a></div></article>`:
+      '<article class="athlete-sign-in"><h1>Кабинет спортсмена</h1><a class="button primary" href="/auth/start">Войти</a></article>'; return;
   }
   if (coachApp && !user && !account) { view.innerHTML=coachHome(); return; }
-  if (coachCabinet && route==='requests') { location.replace('#chats'); return; }
+  if (coachCabinet && route==='requests') { view.innerHTML=trainingRequestsPage(id); return; }
   if (coachCabinet && route==='profile') {
     view.innerHTML='<section class="account-settings" data-account-settings><h1>Профиль</h1><p role="status">Загружаем настройки…</p></section>';
     void run(()=>showCoachAccount(view.querySelector('[data-account-settings]')));
@@ -1819,7 +1917,7 @@ function render() {
     return;
   }
   if (coachApp) {
-    view.innerHTML = !user ? chooseRole(null) : route==='cabinet' ? cabinet() : workspaceHome();
+    view.innerHTML = !user ? chooseRole(null) : route==='cabinet' ? cabinet(id) : workspaceHome();
     return;
   }
   if (route==='trainer') {
@@ -1827,9 +1925,30 @@ function render() {
     if (state.coaches.some(coach=>coach.id===id && !coach.samplePhoto)) void api('profile-view',{id}).catch(()=>{});
     return;
   }
-  if (route==='catalog') { view.innerHTML=catalogPage(); updateCatalog(); return; }
+  if (accountWorkspace && route==='catalog') {
+    if (!user) { view.innerHTML=chooseRole(null); return; }
+    view.innerHTML=catalogPage();
+    updateCatalog();
+    return;
+  }
   if (route==='search') {
-    const step=['radius','results'].includes(id) && !filter.center ? 'area' : id;
+    if (!accountWorkspace && user?.role==='athlete') {
+      location.replace(workspaceUrl+location.hash);
+      return;
+    }
+    if (id==='sport' && from) {
+      const sport=sportChoices().find(item=>encodeURIComponent(item)===from);
+      if (sport) {
+        if (sport==='Другое') {resetSearch('',true); location.replace('#search/custom');}
+        else {resetSearch(sport); location.replace('#search/area');}
+        return;
+      }
+    }
+    const step=permittedSearchStep(id);
+    if (id && step!==id) {
+      location.replace(step?'#search/'+step:'#search');
+      return;
+    }
     view.innerHTML=searchPage(step);
     if (step==='results') renderSearchResults();
     else updateSearch();
@@ -1840,8 +1959,7 @@ function render() {
       view.innerHTML = '<a class="button primary" href="/auth/start">Повторить вход</a>';
     } else {
       view.innerHTML = landing();
-      stopPublicLanding=setupPublicLanding();
-      const section = ['trainers','how','android','find'].includes(route) && document.getElementById(route);
+      const section = ['how','android'].includes(route) && document.getElementById(route);
       if (section) section.scrollIntoView();
       else window.scrollTo(0,0);
     }
@@ -1849,7 +1967,8 @@ function render() {
   }
   if (account && !user) { view.innerHTML=chooseRole(id); return; }
   if (user.needsAthleteProfile || (!coachApp && (['profile','settings'].includes(route) || accountWorkspace && !route))) {
-    view.innerHTML=athleteProfile()+(accountWorkspace?pushSettingsPanel():'');
+    view.innerHTML=athleteProfile();
+    void showAthleteSignIn(view.querySelector('[data-profile-sign-in]'));
     return;
   }
   if (route==='new-request' && user.role==='athlete') {
@@ -1897,16 +2016,16 @@ async function encodePhoto(file, documentImage=false) {
     context.fillRect(0,0,canvas.width,canvas.height);
     if (documentImage) context.drawImage(image,0,0,canvas.width,canvas.height);
     else context.drawImage(image,(image.width-side)/2,(image.height-side)/2,side,side,0,0,512,512);
-    const encoded = documentImage ? canvas.toDataURL('image/jpeg',.76).split(',')[1] : encodePortrait(canvas);
+    const encoded = encodePortrait(canvas,documentImage ? .82 : .86);
     if (encoded.length>390000) throw new Error('Изображение слишком большое. Попробуйте другое.');
     return encoded;
   } finally { image.close?.(); if (url) URL.revokeObjectURL(url); }
 }
 const coachPhotoState = new WeakMap();
 let cameraStream, cameraRequest=0;
-function encodePortrait(canvas) {
+function encodePortrait(canvas,quality=.86) {
   let webp='';
-  try { webp=canvas.toDataURL('image/webp',.86); } catch {}
+  try { webp=canvas.toDataURL('image/webp',quality); } catch {}
   const data=webp.startsWith('data:image/webp;base64,')?webp:canvas.toDataURL('image/jpeg',.84);
   const photo=data.split(',')[1];
   if (!photo || photo.length>390000) throw new Error('Фото слишком большое. Попробуйте другое.');
@@ -1920,18 +2039,22 @@ function setCoachPhoto(form,photo) {
   form.querySelector('#photo-placeholder').hidden=true;
   form.querySelector('[data-photo-status]').textContent='Фото добавлено';
 }
+let cameraScanTimer;
+let readCameraFrame;
 function stopCoachCamera() {
   cameraRequest++;
+  clearInterval(cameraScanTimer);
+  readCameraFrame=undefined;
   cameraStream?.getTracks().forEach(track=>track.stop());
   cameraStream=null;
 }
 window.addEventListener('pagehide',stopCoachCamera);
-async function openCoachCamera(form) {
-  const dialog=form.querySelector('dialog');
+async function openProfileCamera(dialog) {
   const status=dialog.querySelector('[data-camera-status]');
   const video=dialog.querySelector('video');
   const capture=dialog.querySelector('[data-camera-capture]');
   capture.disabled=true;
+  dialog.dataset.face='loading';
   status.textContent='Запрашиваем доступ к камере…';
   dialog.showModal();
   const request=++cameraRequest;
@@ -1944,17 +2067,44 @@ async function openCoachCamera(form) {
     video.srcObject=stream;
     await video.play();
     if (request!==cameraRequest || !dialog.open) return;
-    capture.disabled=false;
-    status.textContent='';
+    status.textContent='Загружаем проверку кадра…';
+    const {createFaceFrameReader}=await import('/assets/profile-face-detector.js');
+    if (request!==cameraRequest || !dialog.open) return;
+    readCameraFrame=createFaceFrameReader();
+    const check=()=>{
+      if (request!==cameraRequest || !dialog.open) return;
+      try { updateCameraFrame(dialog,readCameraFrame(video)); }
+      catch {
+        stopCoachCamera();
+        updateCameraFrame(dialog,'unavailable');
+      }
+    };
+    cameraScanTimer=setInterval(check,260);
+    check();
   } catch {
     if (request!==cameraRequest) return;
     stopCoachCamera();
-    if (dialog.open) status.textContent='Камера недоступна. Закройте окно и выберите фото из файлов.';
+    if (dialog.open) updateCameraFrame(dialog,'unavailable');
   }
 }
-function captureCoachPhoto(form) {
-  const dialog=form.querySelector('dialog');
+function updateCameraFrame(dialog,face) {
+  if (dialog.dataset.face===face) return;
+  const messages={
+    missing:'Лицо не видно. Посмотрите в камеру.',
+    adjust:'Лицо видно частично или смещено. Можно сделать фото или выровнять кадр.',
+    ready:'Лицо в круге. Можно сделать фото.',
+    unavailable:'Камера или проверка кадра недоступна. Выберите фото из файлов.'
+  };
+  dialog.dataset.face=face;
+  dialog.querySelector('[data-camera-capture]').disabled=face!=='ready' && face!=='adjust';
+  dialog.querySelector('[data-camera-status]').textContent=messages[face];
+}
+function cameraPortrait(dialog) {
   const video=dialog.querySelector('video');
+  const face=readCameraFrame?.(video);
+  if (!face) return;
+  updateCameraFrame(dialog,face);
+  if (face==='missing') return;
   const side=Math.min(video.videoWidth,video.videoHeight);
   if (!side) return;
   const crop=side*.82;
@@ -1964,7 +2114,12 @@ function captureCoachPhoto(form) {
   context.translate(512,0);
   context.scale(-1,1);
   context.drawImage(video,(video.videoWidth-crop)/2,(video.videoHeight-crop)/2,crop,crop,0,0,512,512);
-  const photo=encodePortrait(canvas);
+  return encodePortrait(canvas);
+}
+function captureCoachPhoto(form) {
+  const dialog=form.querySelector('dialog');
+  const photo=cameraPortrait(dialog);
+  if (!photo) return;
   form.querySelector('#coach-photo').value='';
   setCoachPhoto(form,photo);
   dialog.close();
@@ -1987,6 +2142,11 @@ document.addEventListener('focusin',event=>{
 });
 document.addEventListener('input',event=>{
   const field = event.target;
+  if (field.form?.dataset.form==='search-custom-sport') field.setCustomValidity('');
+  if (field.id==='athlete-metro-query') {
+    renderAthleteMetroChoices(field.closest('dialog'));
+    return;
+  }
   if (field.id==='coach-metro-query') {
     field.form.elements.place.value='';
     field.form.elements.stationLine.value='';
@@ -2010,11 +2170,32 @@ document.addEventListener('input',event=>{
   if (event.target.id!=='radius') return;
   filter.radius=Number(event.target.value);
   if (filter.center) rememberArea();
-  frameSearchArea();
   updateSearch();
 });
 document.addEventListener('change', event=>{
   const {id,value}=event.target;
+  if (event.target.hasAttribute('data-workspace-motion')) {
+    limitMotion=event.target.checked;
+    document.documentElement.toggleAttribute('data-limit-motion',limitMotion);
+    try { localStorage.setItem('svoy-limit-motion',String(limitMotion)); } catch {}
+    return;
+  }
+  if (event.target.hasAttribute('data-workspace-enter')) {
+    enterToSend=event.target.checked;
+    try { localStorage.setItem('svoy-enter-to-send',String(enterToSend)); } catch {}
+    return;
+  }
+  if (event.target.hasAttribute('data-workspace-theme')) { setTheme(value); return; }
+  if (event.target.hasAttribute('data-workspace-text')) {
+    chosenTextSize=value;
+    document.documentElement.dataset.workspaceText=value;
+    try { localStorage.setItem('svoy-text-size',value); } catch {}
+    return;
+  }
+  if (id==='athlete-photo') {
+    if (event.target.files[0]) void saveAthleteAvatar(event.target,event.target.files[0]);
+    return;
+  }
   if (id==='coach-certificate') {
     const files=[...event.target.files];
     event.target.form.querySelector('[data-certificate-status]').textContent=files.length?files.map(file=>file.name).join(', '):'До трёх фото.';
@@ -2085,6 +2266,15 @@ async function advanceCoach(form) {
 }
 document.addEventListener('submit',event=>{
   const form=event.target;
+  if (form.matches('.admin-booking-editor-head[method=dialog]')) return;
+  if (form.dataset.form==='search-custom-sport') {
+    event.preventDefault();
+    const name=form.elements.sport.value.trim();
+    if (name.length<2) {form.elements.sport.setCustomValidity('Введите название спорта.'); form.elements.sport.reportValidity(); return;}
+    resetSearch(name,true);
+    move('#search/area');
+    return;
+  }
   event.preventDefault();
   if (form.dataset.form==='chat-message') {
     if (form.dataset.sending) return;
@@ -2132,15 +2322,48 @@ document.addEventListener('submit',event=>{
     }
   }
   const fields=Object.fromEntries(new FormData(form));
-  const button = form.querySelector('[data-coach-save]') || form.querySelector('button');
+  const button = event.submitter || form.querySelector('[data-coach-save],button[type=submit]') || form.querySelector('button');
   button.disabled = true;
   run(async()=>{
     try {
       if (form.dataset.form==='admin-chat-send') {
         const panel=form.closest('.chat-panel');
-        await api('moderation/chat/send',{peer:panel.dataset.chatPeer,athlete:panel.dataset.adminAthlete,text:fields.text});
+        if (panel.dataset.adminSupport) {
+          await api('moderation/respond',{id:panel.dataset.reportId,supportUser:panel.dataset.adminSupport,text:fields.text});
+        } else {
+          await api('moderation/chat/send',{peer:panel.dataset.chatPeer,athlete:panel.dataset.adminAthlete,text:fields.text});
+        }
         form.reset();
         await loadAdminChat(panel);
+        return;
+      }
+      if (form.dataset.form==='admin-profile') {
+        const action=button.value;
+        if (action==='archive' && !window.confirm('Убрать анкету из поиска и сохранить её в архиве?')) return;
+        await api('moderation/profile',{id:form.dataset.id,action,role:form.dataset.role,version:Number(form.dataset.version)});
+        render();
+        return;
+      }
+      if (form.dataset.form==='admin-booking') {
+        const action=button.value;
+        if (action==='cancel' && !window.confirm('Отменить тренировку и уведомить обоих участников?')) return;
+        const panel=form.closest('.admin-chat-panel');
+        const feedback=form.querySelector('[data-booking-result]');
+        if (feedback) feedback.textContent='';
+        try {
+          await api('moderation/booking',{id:form.dataset.id,version:Number(form.dataset.version),action,
+            reason:fields.reason,time:fields.time+'+03:00',details:fields.details,requestedBy:fields.requestedBy});
+          if (panel) {
+            panel.querySelector('[data-admin-booking-editor]').close();
+            await loadAdminChat(panel);
+          } else {
+            const dialog=form.closest('.admin-user-dialog');
+            await loadAdminUserActions(dialog,{id:dialog.dataset.userId});
+          }
+        } catch (error) {
+          if (!feedback) throw error;
+          feedback.textContent=error.message;
+        }
         return;
       }
       if (form.dataset.form==='admin-account-ban') {
@@ -2158,19 +2381,17 @@ document.addEventListener('submit',event=>{
       if (form.dataset.form==='athlete') {
         const wasIncomplete=state.user.needsAthleteProfile;
         await api('athlete',fields); await refresh();
-        if (accountWorkspace && wasIncomplete && page()[0]!=='chat') location.assign('/#search');
+        if (accountWorkspace && wasIncomplete && page()[0]!=='chat') location.assign(workspaceUrl+'#search');
         else move(accountWorkspace || page()[0]==='book'?location.hash:'#search');
         return;
       }
       if (form.dataset.form==='coach') {
-        const {certificate,trainingLatitude,trainingLongitude,...profile} = fields;
-        if (!!trainingLatitude!==!!trainingLongitude) throw new Error('Введите широту и долготу места занятий.');
+        const {certificate,...profile} = fields;
         const photos=[...form.elements.certificate.files];
         if(photos.length>3) throw new Error('Выберите до трёх фотографий грамот.');
         const certificatePhotos=[];
         for(const file of photos) certificatePhotos.push(await encodePhoto(file,true));
         await api('coach',{...profile,photo:coachPhotoState.get(form),
-          trainingPoint:trainingLatitude?[Number(trainingLatitude),Number(trainingLongitude)]:null,
           certificatePhotos:photos.length?certificatePhotos:undefined,
           years:Number(fields.years),price:Number(fields.price),travel:Number(fields.travel)});
         await refresh();
@@ -2204,43 +2425,96 @@ document.addEventListener('submit',event=>{
   });
 });
 document.addEventListener('click',event=>{
+  const startSearch=event.target.closest('[data-start-search]');
+  if (startSearch) {
+    resetSearch();
+    if (startSearch.href===location.href) {event.preventDefault(); render(); return;}
+  }
   const menu=document.querySelector('.athlete-drawer');
   if (menu?.open && (event.target===menu || event.target.closest('.drawer-links a, [data-close-menu], .drawer-links [data-logout]'))) menu.close();
-  if (event.target.closest('[data-open-menu]')) { menu?.showModal(); return; }
-  const button=event.target.closest('button');
-  if (!button) return;
-  if (button.hasAttribute('data-push-settings')) { void togglePushSettings(button); return; }
-  const {action}=button.dataset;
-  if(button.hasAttribute('data-use-training-location')){
-    const form=button.form, status=form.querySelector('[data-training-location-status]');
-    if(!navigator.geolocation){status.textContent='Геолокация недоступна. Введите координаты вручную.';return;}
-    status.textContent='Определяем местоположение…';
-    navigator.geolocation.getCurrentPosition(({coords})=>{
-      form.elements.trainingLatitude.value=coords.latitude.toFixed(6);
-      form.elements.trainingLongitude.value=coords.longitude.toFixed(6);
-      status.textContent='Координаты заполнены. Проверьте, что это место занятий.';
-    },()=>{status.textContent='Не удалось определить место. Введите координаты вручную.';},{timeout:8000});
+  const openMenu=event.target.closest('[data-open-menu]');
+  if (openMenu && menu && !menu.open) {
+    menu.addEventListener('close',()=>openMenu.setAttribute('aria-expanded','false'),{once:true});
+    menu.showModal();
+    openMenu.setAttribute('aria-expanded','true');
     return;
   }
+  const button=event.target.closest('button');
+  if (!button) return;
+  if (button.hasAttribute('data-avatar-options')) {
+    const actions=button.closest('.athlete-avatar-tools').querySelector('.avatar-source-actions');
+    actions.hidden=!actions.hidden;
+    button.setAttribute('aria-expanded',String(!actions.hidden));
+    return;
+  }
+  if (button.hasAttribute('data-avatar-gallery')) {
+    button.closest('.athlete-avatar-tools').querySelector('#athlete-photo').click();
+    return;
+  }
+  if (button.hasAttribute('data-avatar-camera')) {
+    void openProfileCamera(button.closest('.athlete-profile-sheet').querySelector('.avatar-camera-dialog'));
+    return;
+  }
+  if (button.hasAttribute('data-remove-athlete-photo')) { void saveAthleteAvatar(button); return; }
+  if (button.hasAttribute('data-open-athlete-metro')) {
+    const picker=button.form.querySelector('.athlete-metro-dialog');
+    const {preferredMetro,preferredMetroLine}=button.form.elements;
+    const index=metroStations.findIndex(station=>station[0]===preferredMetro.value &&
+      (!preferredMetroLine.value || station[3]===preferredMetroLine.value));
+    picker.dataset.athleteStation=index<0?'':String(index);
+    const query=picker.querySelector('input[type=search]');
+    query.value='';
+    query.onkeydown=event=>{ if (event.key==='Enter') event.preventDefault(); };
+    renderAthleteMetroChoices(picker);
+    picker.showModal();
+    return;
+  }
+  if (button.hasAttribute('data-cancel-athlete-metro')) {
+    button.closest('dialog').close();
+    return;
+  }
+  if (button.hasAttribute('data-confirm-athlete-metro')) {
+    const picker=button.closest('dialog');
+    const index=picker.dataset.athleteStation;
+    const selected=index===''?null:metroStations[Number(index)];
+    button.form.elements.preferredMetro.value=selected?.[0]||'';
+    button.form.elements.preferredMetroLine.value=selected?.[3]||'';
+    button.form.querySelector('[data-athlete-metro-label]').textContent=selected?metroStationLabel(selected):'Не выбрано';
+    picker.close();
+    return;
+  }
+  if (button.hasAttribute('data-athlete-station')) {
+    const picker=button.closest('dialog');
+    picker.dataset.athleteStation=button.dataset.athleteStation;
+    for (const option of picker.querySelectorAll('[data-athlete-station]')) {
+      option.setAttribute('aria-pressed',String(option===button));
+    }
+    return;
+  }
+  if (button.hasAttribute('data-test-push')) {
+    void prepareMessageSound().then(playMessageSound).catch(()=>{});
+    return;
+  }
+  if (button.hasAttribute('data-push-settings')) { void togglePushSettings(button); return; }
+  const {action}=button.dataset;
   if (button.hasAttribute('data-pick-certificate')) { button.form.querySelector('#coach-certificate').click(); return; }
   if (button.hasAttribute('data-pick-photo')) { button.form.querySelector('#coach-photo').click(); return; }
-  if (button.hasAttribute('data-open-camera')) { void openCoachCamera(button.form); return; }
+  if (button.hasAttribute('data-open-camera')) { void openProfileCamera(button.form.querySelector('dialog')); return; }
   if (button.hasAttribute('data-camera-cancel')) { button.closest('dialog').close(); return; }
   if (button.hasAttribute('data-camera-capture')) {
-    try { captureCoachPhoto(button.form); } catch(error) { button.closest('dialog').querySelector('[data-camera-status]').textContent=error.message; }
+    try {
+      if (button.hasAttribute('data-athlete-capture')) {
+        const dialog=button.closest('dialog');
+        const photo=cameraPortrait(dialog);
+        if (photo) { dialog.close(); void saveAthleteAvatar(button,null,photo); }
+      } else captureCoachPhoto(button.form);
+    } catch(error) { button.closest('dialog').querySelector('[data-camera-status]').textContent=error.message; }
     return;
   }
   if (button.hasAttribute('data-coach-back')) { showCoachStep(button.form,Number(button.form.dataset.step)-1); return; }
   if (button.hasAttribute('data-coach-next')) {
     button.disabled=true;
     run(async()=>{try {await advanceCoach(button.form);} finally {button.disabled=false;}});
-    return;
-  }
-  if (button.hasAttribute('data-retry-map')) {
-    if (button.dataset.retryMap==='catalog') {
-      delete button.closest('#catalog-map').dataset.failed;
-      updateCatalog();
-    } else void setupMap();
     return;
   }
   if (button.dataset.coachStation!==undefined) {
@@ -2259,21 +2533,7 @@ document.addEventListener('click',event=>{
   if (button.dataset.metroStation!==undefined) {
     const index=button.dataset.metroStation;
     const station=metroStations[Number(index)];
-    setSearchPoint(station.slice(1,3),index,'Метро выбрано. Точка закреплена.');
-    document.querySelector('#metro-query').value='';
-    document.querySelector('#metro-options').innerHTML=renderMetroStations();
-    document.querySelector('#metro-picker summary').focus({preventScroll:true});
-  } else if (button.hasAttribute('data-pick-map-point')) {
-    const box=document.querySelector('#map');
-    box.hidden=false;
-    document.querySelector('#metro-picker').open=false;
-    if (!map) {
-      button.disabled=true;
-      void setupMap().finally(()=>{
-        button.disabled=false;
-        if (button.isConnected && map) toggleMapPick(true);
-      });
-    } else toggleMapPick(button.getAttribute('aria-pressed')!=='true');
+    setSearchPoint(station.slice(1,3),index);
   } else if (button.hasAttribute('data-sport-choice')) {
     const picker=button.closest('[data-sport-picker]');
     const sport=button.dataset.sportChoice;
@@ -2282,15 +2542,22 @@ document.addEventListener('click',event=>{
       input.value=sport;
     } else {
       filter.sport=sport;
-      picker.querySelector('.sport-selection').textContent='Выбрано: '+(sport||'Все виды спорта');
-      if (filter.center) rememberArea();
+      filter.customSport=false;
+      document.querySelector('.search-step-label').textContent='Шаг 1 из '+(sport==='Другое'?4:3);
+      document.querySelector('[data-next-area]').disabled=false;
     }
     picker.querySelectorAll('[data-sport-choice]').forEach(option=>option.setAttribute('aria-pressed',String(option===button)));
+  } else if (button.hasAttribute('data-next-area')) {
+    if (filter.sport==='Другое' || filter.customSport) {resetSearch('',true); move('#search/custom');}
+    else if (filter.sport) {resetSearch(filter.sport); move('#search/area');}
   } else if (button.hasAttribute('data-next-radius')) {
-    if (filter.center) move('#search/radius');
-  } else if (button.dataset.catalogMode) {
-    catalogFilter.mode = button.dataset.catalogMode;
-    updateCatalog();
+    if (filter.center && filter.progress>=1) {filter.progress=2; rememberArea(); move('#search/radius');}
+  } else if (button.hasAttribute('data-next-results')) {
+    if (filter.center && filter.progress>=2) {filter.progress=3; rememberArea(); move('#search/results');}
+  } else if (button.dataset.relatedSport) {
+    filter.sport=button.dataset.relatedSport;
+    rememberArea();
+    renderSearchResults();
   } else if (button.dataset.chooseRole) {
     button.disabled = true;
     run(async()=>{
@@ -2309,6 +2576,8 @@ document.addEventListener('click',event=>{
       const subscription=supportsPush()?await navigator.serviceWorker.getRegistration()
         .then(registration=>registration?.pushManager.getSubscription()).catch(()=>null):null;
       await api('logout',{pushEndpoint:subscription?.endpoint});
+      chatListCache=undefined;
+      signInAccountRequest=undefined;
       if (subscription) await subscription.unsubscribe().catch(()=>{});
       pushEnabled=false;
       syncedPushEndpoint=undefined;
@@ -2333,27 +2602,50 @@ document.addEventListener('click',event=>{
 window.addEventListener('hashchange',()=>{
   notice.textContent='';
   const [route]=page();
-  const landingSection=['','trainers','how','android'].includes(route);
-  if (landingSection && view.querySelector('.public-hero')) {
-    if (route) document.getElementById(route)?.scrollIntoView();
-    else window.scrollTo({top:0});
+  const landingSection=!accountWorkspace && ['','how','android','sports'].includes(route);
+  if (landingSection && view.querySelector('.svoy-public-main')) {
+    const behavior = reducedMotion.matches ? 'instant' : 'smooth';
+    if (route) document.getElementById(route)?.scrollIntoView({behavior});
+    else window.scrollTo({top:0,behavior});
     return;
   }
   render();
-  if (!view.querySelector('.public-hero') || !route) window.scrollTo({top:0,behavior:'instant'});
+  if (accountWorkspace) view.closest('main').scrollTop=0;
+  else if (!view.querySelector('.svoy-public-main') || !route) window.scrollTo({top:0,behavior:'instant'});
   animateScreen(view);
 });
 run(async()=>{
-  await Promise.all([refresh(),fetch('/metro.json').then(response=>response.json()).then(data=>{metroStations=data.sort((a,b)=>a[0].localeCompare(b[0],'ru'));}).catch(()=>{})]);
-  restoreArea();
-  render();
+  const metroReady=fetch('/metro.json').then(response=>response.json()).then(data=>{
+    metroStations=data.sort((a,b)=>a[0].localeCompare(b[0],'ru'));
+  }).catch(()=>{});
+  await refresh();
+  if (accountWorkspace && ['chats','chat'].includes(page()[0])) {
+    render();
+    await metroReady;
+    restoreArea();
+    if (['profile','edit-profile','search'].includes(page()[0])) render();
+  } else {
+    await metroReady;
+    restoreArea();
+    render();
+  }
   const auth = new URLSearchParams(location.search).get('auth');
   if (auth) {
     const url=new URL(location.href);
     url.searchParams.delete('auth');
     history.replaceState(null,'',url);
-    notice.textContent = auth==='linked' ? 'Способ входа добавлен.' : auth==='unavailable' ? 'Вход временно недоступен. Попробуйте ещё раз.'
-      : auth==='expired' ? 'Время входа истекло. Начните вход заново.' : 'Сначала войдите в аккаунт.';
+    const authMessages = {
+      linked: 'Способ входа добавлен.',
+      already_used: 'Эта почта уже привязана к аккаунту. Войдите по коду на эту почту или через сервис, который использовали при регистрации.',
+      email_unverified: 'Подтвердите почту в сервисе входа или войдите по коду на почту.',
+      oauth_failed: 'Не удалось завершить вход через внешний сервис. Начните вход заново.',
+      unavailable: 'Вход временно недоступен. Попробуйте ещё раз.',
+      expired: 'Время входа истекло. Начните вход заново.',
+      limit: 'Достигнут лимит. Обратитесь в поддержку.',
+      signed_in: '',
+      welcome: '',
+    };
+    notice.textContent = (Object.hasOwn(authMessages, auth) ? authMessages[auth] : null) ?? 'Сначала войдите в аккаунт.';
   }
 });
 
@@ -2361,3 +2653,22 @@ window.setInterval(()=>{
   if (coachApp && state?.user && !document.hidden) void api('presence',{}).catch(()=>{});
   void refreshNotifications();
 },26000);
+
+/* Role navigation opens the other workspace through its own sign-in flow. */
+(() => {
+  const host = location.hostname;
+  const local = ["localhost", "127.0.0.1"].includes(host);
+  if (local ? !["4182", "4183"].includes(location.port) :
+      !["svtp.duckdns.org", "coach.svtp.duckdns.org"].includes(host)) return;
+  const header = document.querySelector("body[data-workspace='account'] > header > div");
+  if (!header) return;
+  const coach = document.body.dataset.app === "coach";
+  const link = document.createElement("a");
+  link.className = "workspace-roles";
+  link.textContent = coach ? "К спортсменам" : "К тренерам";
+  const target = new URL("/account", location.origin);
+  if (local) target.port = coach ? "4182" : "4183";
+  else target.hostname = coach ? "svtp.duckdns.org" : "coach.svtp.duckdns.org";
+  link.href = target.href;
+  header.append(link);
+})();
