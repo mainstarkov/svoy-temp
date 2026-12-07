@@ -1,6 +1,7 @@
 const button = document.querySelector(".coach-site-theme");
 const preference = matchMedia("(prefers-color-scheme: dark)");
 const key = "svoy-landing-theme";
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let theme;
 try { theme = localStorage.getItem(key); } catch {}
 
@@ -14,13 +15,16 @@ function renderTheme() {
 button.addEventListener("click", () => {
   theme = document.documentElement.dataset.landingTheme === "dark" ? "light" : "dark";
   try { localStorage.setItem(key, theme); } catch {}
-  renderTheme();
+  if (document.startViewTransition && !reducedMotion.matches) {
+    document.startViewTransition(renderTheme);
+  } else {
+    renderTheme();
+  }
 });
 preference.addEventListener("change", renderTheme);
 renderTheme();
 button.hidden = false;
 
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 if (!reducedMotion.matches && "IntersectionObserver" in window && Element.prototype.animate) {
   const observer = new IntersectionObserver(entries => {
     for (const { target, isIntersecting } of entries) {
