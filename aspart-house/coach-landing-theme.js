@@ -24,21 +24,3 @@ button.addEventListener("click", () => {
 preference.addEventListener("change", renderTheme);
 renderTheme();
 button.hidden = false;
-
-if (!reducedMotion.matches && "IntersectionObserver" in window && Element.prototype.animate) {
-  const observer = new IntersectionObserver(entries => {
-    for (const { target, isIntersecting } of entries) {
-      if (!isIntersecting) continue;
-      observer.unobserve(target);
-      if (reducedMotion.matches || target.contains(document.activeElement)) continue;
-      target.animate(
-        [{ transform: "translateY(14px)", opacity: 0.65 }, { transform: "none", opacity: 1 }],
-        { duration: 420, easing: "cubic-bezier(.2, 0, 0, 1)" },
-      );
-    }
-  }, { threshold: 0.12 });
-
-  document.querySelectorAll(
-    ".coach-landing-copy, .coach-landing-steps li, .coach-landing-bottom, .coach-landing-faq, .coach-landing-start",
-  ).forEach(section => observer.observe(section));
-}
