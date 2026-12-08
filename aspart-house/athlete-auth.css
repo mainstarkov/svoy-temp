@@ -46,11 +46,11 @@ small{color:var(--muted)}
 #google img { flex:none; object-fit:contain; }
 #google:hover:not(:disabled) { background:#f4f7fb; }
 :root[data-theme="dark"] #google {
-  background:#131314;
-  color:#e3e3e3;
-  border-color:#8e918f;
+  background:#f2f2f2;
+  color:#1f1f1f;
+  border-color:transparent;
 }
-:root[data-theme="dark"] #google:hover:not(:disabled) { background:#242426; }
+:root[data-theme="dark"] #google:hover:not(:disabled) { background:#fff; }
 form,fieldset{gap:12px}
 
 header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
@@ -64,4 +64,19 @@ header { display:flex; align-items:center; justify-content:space-between; gap:12
   padding:0;
   border-radius:50%;
   font-size:1.3rem;
+}
+
+#google:focus-visible { outline-color:#4285f4; }
+@media (prefers-reduced-motion: no-preference) {
+  #google { transition:background-color 180ms ease, transform 180ms ease; }
+  #google:not(:disabled):active { transform:scale(.985); }
+  #google:not(:disabled):focus-visible img { animation:google-mark-hop 380ms ease-out; }
+  @media (hover: hover) {
+    #google:not(:disabled):hover img { animation:google-mark-hop 380ms ease-out; }
+  }
+}
+@keyframes google-mark-hop {
+  0%, 100% { transform:translateY(0); }
+  42% { transform:translateY(-4px); }
+  72% { transform:translateY(1px); }
 }
