@@ -11,11 +11,27 @@ const flow = new URLSearchParams(location.search).get("aspart");
 const prefersDark = matchMedia("(prefers-color-scheme: dark)");
 let request, challenge, phase, busy;
 
+const themeButton = document.querySelector("#auth-theme");
+const themeKey = "svoy-landing-theme";
+let chosenTheme;
+try { chosenTheme = localStorage.getItem(themeKey); } catch {}
+
 function theme() {
-  let saved;
-  try { saved = localStorage.getItem("svoy-landing-theme"); } catch {}
-  document.documentElement.dataset.theme = saved || (prefersDark.matches ? "dark" : "light");
+  const dark = chosenTheme === "dark" || (chosenTheme !== "light" && prefersDark.matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  themeButton.setAttribute("aria-pressed", String(dark));
+  themeButton.textContent = dark ? "☀" : "☾";
 }
+themeButton.addEventListener("click", () => {
+  chosenTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  try { localStorage.setItem(themeKey, chosenTheme); } catch {}
+  theme();
+});
+window.addEventListener("storage", event => {
+  if (event.key !== themeKey && event.key !== null) return;
+  chosenTheme = event.newValue;
+  theme();
+});
 theme();
 prefersDark.addEventListener("change", theme);
 
