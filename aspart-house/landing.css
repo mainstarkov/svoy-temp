@@ -822,3 +822,59 @@ body:not([data-workspace="account"]) .athlete-sport-picker .location-tools {
   border-color: #434b57;
   color: #f1f3f6;
 }
+
+/* Athlete navigation drawer on both the landing and account pages. */
+body:not([data-app="coach"]) .athlete-drawer {
+  --drawer-bg: #fff;
+  --drawer-text: #192638;
+  --drawer-muted: #52657c;
+  --drawer-border: #dce4ee;
+  --drawer-hover: #edf3fd;
+  --drawer-accent: #174bb7;
+  width: min(360px, calc(100% - 16px));
+  max-width: calc(100% - 16px);
+  padding: 16px;
+  background: var(--drawer-bg);
+  color: var(--drawer-text);
+  border: 1px solid var(--drawer-border);
+}
+:root[data-landing-theme="dark"] body:not([data-app="coach"]) .athlete-drawer {
+  --drawer-bg: #22262d;
+  --drawer-text: #f1f3f6;
+  --drawer-muted: #b9c2cf;
+  --drawer-border: #434b57;
+  --drawer-hover: #303b50;
+  --drawer-accent: #b0c8ff;
+  color-scheme: dark;
+}
+body:not([data-app="coach"]) .athlete-drawer .drawer-header {
+  border-color: var(--drawer-border);
+}
+body:not([data-app="coach"]) .athlete-drawer .drawer-header strong {
+  font-size: 1.25rem;
+  font-weight: 750;
+  letter-spacing: -.025em;
+}
+body:not([data-app="coach"]) .athlete-drawer [data-close-menu] {
+  background: var(--drawer-hover);
+  border-color: transparent;
+  color: var(--drawer-text);
+}
+body:not([data-app="coach"]) .athlete-drawer .drawer-links > :is(a,button) {
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--drawer-text);
+  font-size: .9375rem;
+  font-weight: 620;
+  line-height: 1.35;
+}
+body:not([data-app="coach"]) .athlete-drawer .drawer-links .drawer-icon {
+  color: var(--drawer-muted);
+}
+body:not([data-app="coach"]) .athlete-drawer .drawer-links > :is(a,button):is(:hover,:focus-visible,[aria-current="page"]) {
+  background: var(--drawer-hover);
+  color: var(--drawer-accent);
+}
