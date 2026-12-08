@@ -891,3 +891,37 @@ body:not([data-app="coach"]) .athlete-drawer .drawer-links > :is(a,button):is(:h
     border-radius: 20px 0 0 20px;
   }
 }
+
+body:not([data-app="coach"]) .athlete-drawer .drawer-links {
+  gap: 4px;
+  overscroll-behavior: contain;
+}
+body:not([data-app="coach"]) .athlete-drawer .drawer-links > :is(a,button) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+body:not([data-app="coach"]) .athlete-drawer .drawer-links > :is(a,button) > svg {
+  inline-size: 22px;
+  block-size: 22px;
+  flex: 0 0 22px;
+}
+body:not([data-app="coach"]) .athlete-drawer [data-close-menu] > svg {
+  inline-size: 20px;
+  block-size: 20px;
+}
+body[data-workspace="account"]:not([data-app]) .workspace-dock a {
+  min-height: 52px;
+  grid-template-rows: 22px auto;
+  gap: 4px;
+}
+body[data-workspace="account"]:not([data-app]) .workspace-dock a > svg {
+  inline-size: 22px;
+  block-size: 22px;
+}
+@media (max-width: 480px) {
+  body:not([data-app="coach"]) .athlete-drawer .drawer-links > :is(a,button) {
+    min-height: 52px;
+  }
+}
