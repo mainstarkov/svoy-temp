@@ -28,8 +28,29 @@ small{color:var(--muted)}
 :root{--bg:#f6f8fc;--card:#fff;--ink:#14223b;--muted:#526580;--line:#dce5f3;--action:#1d50d1;--field:#eef3fb}
 :root[data-theme="dark"]{--bg:#171a1f;--card:#22262d;--ink:#f1f3f6;--muted:#b9c2cf;--line:#566172;--field:#2b3039}
 .back{padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--field);text-decoration:none}
-.back:hover,#google:hover{border-color:var(--action)}
-#google{width:100%;margin-top:12px;background:var(--card)}
+.back:hover{border-color:var(--action)}
+#google {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  width:100%;
+  margin-top:12px;
+  padding:8px 12px;
+  border:1px solid #747775;
+  border-radius:999px;
+  background:#fff;
+  color:#1f1f1f;
+  font:500 14px/20px "Google Sans", Roboto, Arial, sans-serif;
+}
+#google img { flex:none; object-fit:contain; }
+#google:hover:not(:disabled) { background:#f4f7fb; }
+:root[data-theme="dark"] #google {
+  background:#131314;
+  color:#e3e3e3;
+  border-color:#8e918f;
+}
+:root[data-theme="dark"] #google:hover:not(:disabled) { background:#242426; }
 form,fieldset{gap:12px}
 
 header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
