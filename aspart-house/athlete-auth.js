@@ -95,8 +95,8 @@ async function run(action) {
 
 identity.addEventListener("submit", event => {
   event.preventDefault();
-  const {email,firstName,lastName,username} = Object.fromEntries(new FormData(identity));
-  request = profile.disabled ? {email,intent:"login"} : {email,intent:"register",profile:{firstName,lastName,username}};
+  const {email,firstName,lastName} = Object.fromEntries(new FormData(identity));
+  request = profile.disabled ? {email,intent:"login"} : {email,intent:"register",profile:{firstName,lastName,username:"s" + crypto.randomUUID().replaceAll("-", "").slice(0,31)}};
   run(async () => showChallenge(await post("captcha/create", request), "captcha"));
 });
 function challengePayload() {
