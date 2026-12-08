@@ -833,7 +833,7 @@ body:not([data-app="coach"]) .athlete-drawer {
   --drawer-accent: #174bb7;
   width: min(360px, calc(100% - 16px));
   max-width: calc(100% - 16px);
-  padding: 16px;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   background: var(--drawer-bg);
   color: var(--drawer-text);
   border: 1px solid var(--drawer-border);
@@ -847,7 +847,10 @@ body:not([data-app="coach"]) .athlete-drawer {
   --drawer-accent: #b0c8ff;
   color-scheme: dark;
 }
-body:not([data-app="coach"]) .athlete-drawer .drawer-header {
+body:not([data-app="coach"]) .athlete-drawer > .drawer-header {
+  flex: none;
+  background: var(--drawer-bg);
+  color: var(--drawer-text);
   border-color: var(--drawer-border);
 }
 body:not([data-app="coach"]) .athlete-drawer .drawer-header strong {
@@ -877,4 +880,14 @@ body:not([data-app="coach"]) .athlete-drawer .drawer-links .drawer-icon {
 body:not([data-app="coach"]) .athlete-drawer .drawer-links > :is(a,button):is(:hover,:focus-visible,[aria-current="page"]) {
   background: var(--drawer-hover);
   color: var(--drawer-accent);
+}
+
+
+@media (max-width: 480px) {
+  body:not([data-app="coach"]) .athlete-drawer {
+    width: min(360px, calc(100% - 24px));
+    max-width: calc(100% - 24px);
+    max-height: 100dvh;
+    border-radius: 20px 0 0 20px;
+  }
 }
