@@ -2255,3 +2255,9 @@ body[data-app="coach"] .request-editor summary { align-content:center; }
 @media (max-width:440px) {
   .coach-dashboard-actions > a:last-child { grid-column:1/-1; }
 }
+
+/* Keep few metro matches at their intrinsic height inside the scroll area. */
+.search-metro-step #metro-options {
+  align-content: start;
+  grid-auto-rows: max-content;
+}

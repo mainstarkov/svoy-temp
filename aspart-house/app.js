@@ -488,6 +488,14 @@ function updateSearch() {
 function metroStationLabel([name,,,line]) {
   return line ? name+' · '+line : name;
 }
+const metroLineNumbers = {
+  'Сокольническая':'1', 'Замоскворецкая':'2', 'Арбатско-Покровская':'3',
+  'Филевская':'4', 'Кольцевая':'5', 'Калужско-Рижская':'6',
+  'Таганско-Краснопресненская':'7', 'Калининская':'8', 'Солнцевская':'8А',
+  'Серпуховско-Тимирязевская':'9', 'Люблинско-Дмитровская':'10',
+  'Большая кольцевая линия':'11', 'Бутовская':'12', 'МЦК':'14',
+  'Некрасовская':'15', 'Троицкая':'16', 'Рублёво-Архангельская':'17',
+};
 function renderMetroStations(query='') {
   const normalize = value => value.toLocaleLowerCase('ru').replaceAll('ё','е').trim();
   const words=normalize(query).split(/\s+/);
@@ -496,7 +504,7 @@ function renderMetroStations(query='') {
   return items.length ? items.map(({station:[name,,,line,color],index})=>
     `<button type="button" class="metro-option" data-metro-station="${index}" aria-pressed="${String(index)===filter.station}">
       <span class="metro-dot" style="--metro-color:#${/^[0-9a-f]{6}$/i.test(color)?color:'1d5ce8'}" aria-hidden="true"></span>
-      <span><strong>${esc(name)}</strong>${line?`<small>${esc(line)}</small>`:''}</span>
+      <span><strong>${esc(name)}</strong>${line?`<small>${esc([metroLineNumbers[line],line].filter(Boolean).join(" · "))}</small>`:''}</span>
     </button>`).join('') : '<p class="muted">Станция не найдена.</p>';
 }
 function searchPage(step) {

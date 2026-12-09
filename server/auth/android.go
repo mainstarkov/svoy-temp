@@ -16,7 +16,7 @@ type androidGrant struct {
 
 var androidChallengePattern = regexp.MustCompile("^[A-Za-z0-9_-]{43}$")
 
-var androidReturnPage = template.Must(template.New("return").Parse(`<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Свой темп</title><body><h1>Вход выполнен</h1><p><a id="open" href="{{.}}">Вернуться в приложение</a></p><script>location.href=document.getElementById('open').href;</script></body></html>`))
+var androidReturnPage = template.Must(template.New("return").Parse(`<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Свой темп</title><body><h1>Вход выполнен</h1><p><a id="open" href="{{.Intent}}">Вернуться в приложение</a></p><p><a href="{{.DeepLink}}">Открыть «Свой темп» напрямую</a></p><script>location.href=document.getElementById('open').href;</script></body></html>`))
 
 // Called under s.mu after Google and the browser binding have been verified.
 func (s *service) finishAndroidGoogle(w http.ResponseWriter, r *http.Request, flow oauthFlow, accountID string) {
@@ -45,7 +45,10 @@ func (s *service) finishAndroidGoogle(w http.ResponseWriter, r *http.Request, fl
 	destination := "intent://oauth-return?code=" + token + "#Intent;scheme=svoytemp-" + role + ";package=ru.svoytemp." + role + ";end"
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	_ = androidReturnPage.Execute(w, template.URL(destination))
+	_ = androidReturnPage.Execute(w, struct{ Intent, DeepLink template.URL }{
+		template.URL(destination),
+		template.URL("svoytemp-" + role + "://oauth-return?code=" + token),
+	})
 }
 
 func (s *service) redeemAndroidGoogle(w http.ResponseWriter, r *http.Request) {
