@@ -1,6 +1,18 @@
 const adminSite = location.hostname==='admin.svtp.duckdns.org';
 const coachApp = document.body.dataset.app==='coach';
 const accountWorkspace = document.body.dataset.workspace==='account';
+if (accountWorkspace && !coachApp) {
+  const authResult = new URLSearchParams(location.search).get('auth');
+  if (authResult) {
+    try {
+      const flow = sessionStorage.getItem('svoy-athlete-auth-flow');
+      sessionStorage.removeItem('svoy-athlete-auth-flow');
+      if (flow && ['signed_in','welcome'].includes(authResult)) {
+        location.replace('/auth/finish?state=' + encodeURIComponent(flow));
+      }
+    } catch {}
+  }
+}
 const workspaceUrl = '/account';
 if (accountWorkspace && new URLSearchParams(location.search).has('settings')) {
   const query = new URLSearchParams(location.search);
@@ -165,13 +177,16 @@ function landing() {
 <div class="hero-content">
 <p class="hero-location"><span aria-hidden="true">●</span> Тренировки в Москве</p>
 <h1 id="main-title">Найди тренера <span>рядом с метро</span></h1>
-<p class="hero-description">Выбери спорт и удобную станцию. Сравни анкеты, стоимость и место занятий, а время обсуди с тренером в чате.</p>
-<div class="actions hero-actions"><a class="btn primary" href="${searchURL}">Найти тренера <span aria-hidden="true">↗</span></a><a class="btn subtle" href="/download/app.apk" download>Скачать на Android</a></div>
+<p class="hero-description">Выбери спорт и станцию метро. Сравни тренеров рядом и договорись о занятии в чате.</p>
+<div class="actions hero-actions"><a class="btn primary" href="${searchURL}">Найти тренера <span aria-hidden="true">↗</span></a><a class="btn subtle" href="/coach-landing.html">Тренерам</a></div>
 </div>
 <figure class="hero-media"><img src="/svoy-landing-training.webp" width="1448" height="1086" alt="Тренер помогает спортсменке выполнять приседание с мячом" fetchpriority="high"></figure>
 </section>
+<nav class="athlete-section-nav" aria-label="На этой странице">
+<a href="#sports">Виды спорта</a><a href="#how">Как это работает</a><a href="#faq">Частые вопросы</a>
+</nav>
 <section class="section" id="sports" aria-labelledby="sports-title">
-<div class="section-top"><div><h2 id="sports-title">Выбери свой спорт</h2><p>Нажми на фотографию, чтобы открыть подборку.</p></div></div>
+<div class="section-top"><div><h2 id="sports-title">Выбери свой спорт</h2><p>Нажми на фотографию, чтобы открыть подборку.</p></div><a class="btn soft" href="${searchURL}">Все виды спорта</a></div>
 ${sportGallery(athlete?'/account#search/sport/':'#search/sport/')}
 </section>
 <section class="section how" id="how">
@@ -184,18 +199,18 @@ ${sportGallery(athlete?'/account#search/sport/':'#search/sport/')}
 </section>
 <section class="section coach-callout" aria-labelledby="coach-title">
 <div><h2 id="coach-title">Тренируешь в Москве?</h2><p>Заполни анкету, укажи спорт и станцию метро. После проверки она появится в поиске.</p></div>
-<a class="btn soft" href="https://coach.svtp.duckdns.org/">Сайт для тренеров</a>
+<a class="btn soft" href="/coach-landing.html">Сайт для тренеров</a>
 </section>
-<section class="section download-section" id="android">
+${state.androidAvailable !== false ? `<section class="section download-section" id="android">
 <div><h2>Свой темп на Android</h2><p>Ищи тренера, договаривайся о занятиях и смотри расписание в одном приложении.</p><small>APK · Android 8.0 и новее</small></div>
 <a class="btn primary" href="/download/app.apk" download>Скачать APK</a>
-</section>
+</section>` : ''}
 
-<section class="section faq" aria-labelledby="faq-title"><h2 id="faq-title">Частые вопросы</h2>
+<section class="section faq" id="faq" aria-labelledby="faq-title"><h2 id="faq-title">Частые вопросы</h2>
 <details><summary>Как считается радиус?</summary><p>По расстоянию по прямой от выбранной станции до станции тренера. Время в пути зависит от маршрута.</p></details>
 <details><summary>Можно искать тренера без аккаунта?</summary><p>Да, поиск и просмотр анкет доступны без входа. Для переписки понадобится аккаунт.</p></details>
 <details><summary>Тренеру нужно отдельное приложение?</summary><p>Нет. При входе в «Свой темп» выбери роль тренера или спортсмена.</p></details>
-</section><footer class="footer"><div class="footer-inner"><a class="footer-brand" href="/">Свой темп</a><nav aria-label="Ссылки внизу страницы"><a href="${searchURL}">Поиск тренера</a><a href="https://coach.svtp.duckdns.org/">Тренерам</a><a href="#android">Android</a></nav></div></footer></div></div>`;
+</section><footer class="footer"><div class="footer-inner"><a class="footer-brand" href="/">Свой темп</a><nav aria-label="Ссылки внизу страницы"><a href="${searchURL}">Поиск тренера</a><a href="/coach-landing.html">Тренерам</a>${state.androidAvailable !== false ? `<a href="#android">Android</a>` : ''}</nav></div></footer></div></div>`;
 }
 function sportGallery(base) {
   return `<div class="sport-gallery" id="sport-gallery">${['Бокс','Плавание','Каратэ','Борьба','Фитнес','Теннис'].map((sport,i)=>
@@ -473,6 +488,14 @@ function updateSearch() {
 function metroStationLabel([name,,,line]) {
   return line ? name+' · '+line : name;
 }
+const metroLineNumbers = {
+  'Сокольническая':'1', 'Замоскворецкая':'2', 'Арбатско-Покровская':'3',
+  'Филевская':'4', 'Кольцевая':'5', 'Калужско-Рижская':'6',
+  'Таганско-Краснопресненская':'7', 'Калининская':'8', 'Солнцевская':'8А',
+  'Серпуховско-Тимирязевская':'9', 'Люблинско-Дмитровская':'10',
+  'Большая кольцевая линия':'11', 'Бутовская':'12', 'МЦК':'14',
+  'Некрасовская':'15', 'Троицкая':'16', 'Рублёво-Архангельская':'17',
+};
 function renderMetroStations(query='') {
   const normalize = value => value.toLocaleLowerCase('ru').replaceAll('ё','е').trim();
   const words=normalize(query).split(/\s+/);
@@ -481,7 +504,7 @@ function renderMetroStations(query='') {
   return items.length ? items.map(({station:[name,,,line,color],index})=>
     `<button type="button" class="metro-option" data-metro-station="${index}" aria-pressed="${String(index)===filter.station}">
       <span class="metro-dot" style="--metro-color:#${/^[0-9a-f]{6}$/i.test(color)?color:'1d5ce8'}" aria-hidden="true"></span>
-      <span><strong>${esc(name)}</strong>${line?`<small>${esc(line)}</small>`:''}</span>
+      <span><strong>${esc(name)}</strong>${line?`<small>${esc([metroLineNumbers[line],line].filter(Boolean).join(" · "))}</small>`:''}</span>
     </button>`).join('') : '<p class="muted">Станция не найдена.</p>';
 }
 function searchPage(step) {
@@ -496,7 +519,7 @@ function searchPage(step) {
   if (step==='radius') return searchRadius(stepHeading(filter.customSport?'Шаг 4 из 4':'Шаг 3 из 3'));
   if (step==='results') return `<section class="search-sports">${stepHeading('Результаты')}<h2>Подходящие тренеры</h2>
     <p class="muted" id="search-count" role="status"></p></section><div id="results" class="grid catalog-grid"></div>`;
-  return `<article class="search-wizard search-list-step">${stepHeading('Шаг 1 из '+(filter.customSport||filter.sport==='Другое'?4:3))}
+  return `<article class="search-wizard search-list-step athlete-sport-picker">${stepHeading('Шаг 1 из '+(filter.customSport||filter.sport==='Другое'?4:3))}
     <h1>Выберите вид спорта</h1>${sportPicker('search',filter.customSport?'Другое':filter.sport)}
     <div class="location-tools"><button class="primary" type="button" data-next-area ${filter.sport||filter.customSport?'':'disabled'}>Далее</button></div></article>`;
 }
@@ -1954,12 +1977,12 @@ function render() {
     else updateSearch();
     return;
   }
-  if (!accountWorkspace && ((!user && !account) || (['', 'trainers', 'how', 'find', 'android'].includes(route)))) {
+  if (!accountWorkspace && ((!user && !account) || (['', 'trainers', 'how', 'find', 'android', 'sports', 'faq'].includes(route)))) {
     if (!user && new URLSearchParams(location.search).has('auth')) {
       view.innerHTML = '<a class="button primary" href="/auth/start">Повторить вход</a>';
     } else {
       view.innerHTML = landing();
-      const section = ['how','android'].includes(route) && document.getElementById(route);
+      const section = ['how','android','sports','faq'].includes(route) && document.getElementById(route);
       if (section) section.scrollIntoView();
       else window.scrollTo(0,0);
     }
@@ -2599,10 +2622,24 @@ document.addEventListener('click',event=>{
     });
   }
 });
+// Update the hash without triggering a separate browser jump before scrolling.
+view.addEventListener('click', event => {
+  const link = event.target.closest('.athlete-section-nav a[href^="#"]');
+  if (!link || event.defaultPrevented || event.button !== 0 ||
+      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const section = document.getElementById(link.hash.slice(1));
+  if (!section) return;
+  event.preventDefault();
+  if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+  section.setAttribute('tabindex', '-1');
+  section.focus({preventScroll: true});
+  section.scrollIntoView({behavior: reducedMotion.matches ? 'instant' : 'smooth', block: 'start'});
+});
+
 window.addEventListener('hashchange',()=>{
   notice.textContent='';
   const [route]=page();
-  const landingSection=!accountWorkspace && ['','how','android','sports'].includes(route);
+  const landingSection=!accountWorkspace && ['','how','android','sports','faq'].includes(route);
   if (landingSection && view.querySelector('.svoy-public-main')) {
     const behavior = reducedMotion.matches ? 'instant' : 'smooth';
     if (route) document.getElementById(route)?.scrollIntoView({behavior});

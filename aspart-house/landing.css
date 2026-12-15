@@ -123,8 +123,11 @@ body:not([data-workspace="account"]):has(.svoy-public-main) #landing-theme {
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 44px;
-  height: 44px;
+  inline-size: 44px;
+  block-size: 44px;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  box-sizing: border-box;
   padding: 0;
   border-radius: 50%;
   background: var(--landing-glass);
@@ -151,20 +154,20 @@ body:not([data-workspace="account"]):has(.svoy-public-main) #landing-theme {
 
 :root[data-landing-theme="dark"] body:not([data-workspace="account"]):has(.svoy-public-main) {
   color-scheme: dark;
-  --landing-glass: rgb(31 42 65 / 85%);
-  --landing-accent-glass: rgb(35 52 86 / 82%);
-  --landing-stroke: #405276;
-  color: #edf3ff;
-  background: radial-gradient(ellipse at 80% 0%,#24395f,transparent 44rem), #101827;
+  --landing-glass: #22262d;
+  --landing-accent-glass: #292e36;
+  --landing-stroke: #434b57;
+  color: #f1f3f6;
+  background: #171a1f;
 }
 :root[data-landing-theme="dark"] .svoy-public-main {
   color-scheme: dark;
-  --ink: #edf3ff;
-  --muted: #b9c8e2;
-  --line: #405276;
-  --pale: #263b62;
+  --ink: #f1f3f6;
+  --muted: #b9c2cf;
+  --line: #434b57;
+  --pale: #303640;
   --deep: #d6e5ff;
-  --paper: #18243a;
+  --paper: #171a1f;
 }
 :root[data-landing-theme="dark"] body:not([data-workspace="account"]):has(.svoy-public-main) > header {
   background: var(--landing-glass);
@@ -173,9 +176,9 @@ body:not([data-workspace="account"]):has(.svoy-public-main) #landing-theme {
 :root[data-landing-theme="dark"] body:not([data-workspace="account"]):has(.svoy-public-main) > header a:not(.primary) { color: #c8dbff; }
 :root[data-landing-theme="dark"] body:not([data-workspace="account"]):has(.svoy-public-main) > header .button:not(.primary),
 :root[data-landing-theme="dark"] .svoy-public-main :is(.carousel-card,.metro-options,input,.map-bar,.btn:not(.primary)) {
-  background: #22324e;
+  background: #2b3039;
   border-color: var(--landing-stroke);
-  color: #edf3ff;
+  color: #f1f3f6;
 }
 :root[data-landing-theme="dark"] .svoy-public-main :is(.section-top h2,.hero-location,h2,h3,.trainer-summary) { color: var(--ink); }
 :root[data-landing-theme="dark"] .svoy-public-main :is(.muted,.footer) { color: var(--muted); }
@@ -271,10 +274,10 @@ body:not([data-workspace="account"]):has(.svoy-public-main) > header #nav > .but
 .svoy-public-main .footer-brand { font-weight: 800; }
 @media (max-width: 480px) {
   body:not([data-workspace="account"]):has(.svoy-public-main) > header > div {
-    grid-template-columns: minmax(0,1fr) 36px auto;
-    gap: 4px;
+    grid-template-columns: minmax(0,1fr) auto auto;
+    gap: 8px;
   }
-  body:not([data-workspace="account"]):has(.svoy-public-main) > header #landing-theme { width: 36px; height: 40px; font-size: 1.15rem; }
+  body:not([data-workspace="account"]):has(.svoy-public-main) > header #landing-theme { font-size: 1.15rem; }
   body:not([data-workspace="account"]):has(.svoy-public-main) > header > div > a { gap: 5px; }
   body:not([data-workspace="account"]):has(.svoy-public-main) > header > div > a strong { font-size: clamp(.85rem,3.7vw,1.1rem); }
   body:not([data-workspace="account"]):has(.svoy-public-main) > header .brand-mark { width: 28px; height: 28px; border-radius: 8px; }
@@ -405,4 +408,520 @@ body[data-workspace="account"]:not([data-app],[data-admin]) :is(.profile-save-ro
     min-width:0;
   }
   body[data-workspace="account"]:not([data-app],[data-admin]) .workspace-dock a {min-height:48px}
+}
+
+/* Public coach landing navigation */
+.coach-site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.coach-site-brand {
+  color: inherit;
+  font-size: 1.15rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+.coach-site-nav {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.coach-site-nav > a:not(.button) {
+  color: inherit;
+  text-decoration: none;
+  font-weight: 650;
+}
+@media (max-width: 520px) {
+  .coach-site-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .coach-site-nav {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
+.coach-site-nav > a,
+.coach-landing :is(.coach-landing-actions, .coach-landing-start) > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  line-height: 1.25;
+  text-align: center;
+}
+.coach-site-nav > a:not(.button) { background: rgb(127 127 127 / 10%); }
+.coach-landing-faq summary { min-height: 48px; align-content: center; cursor: pointer; }
+.coach-site-nav a:focus-visible,
+.coach-landing :is(a,summary):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+@media (max-width: 520px) {
+  .coach-site-nav,
+  .coach-landing .coach-landing-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .coach-landing :is(.coach-landing-actions, .coach-landing-start) > a { width: 100%; }
+}
+
+@media (min-width: 521px) {
+  body main .coach-landing .coach-landing-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  body main .coach-landing .coach-landing-actions > a {
+    width: auto;
+    flex: 0 1 auto;
+  }
+}
+@media (max-width: 520px) {
+  body main .svoy-public-main .hero-actions > a { min-height: 48px; }
+  .coach-site-nav > a { width: 100%; }
+}
+@media (hover: hover) {
+  .coach-site-nav > a:not(.button):hover { background: rgb(127 127 127 / 18%); }
+  .coach-landing-faq summary:hover { text-decoration: underline; }
+}
+
+body[data-app="coach"]:has(.coach-landing) {
+  --trainer-paper: #f5f3ea;
+  --trainer-ink: #172e26;
+  --trainer-muted: #4b6055;
+  --trainer-line: #bdcbc0;
+  --trainer-card: #fffdf8;
+  --trainer-action: #205443;
+  --trainer-action-hover: #163f32;
+  --trainer-action-ink: #fffdf8;
+  --trainer-soft: #e2eee5;
+}
+:root[data-landing-theme="dark"] body[data-app="coach"]:has(.coach-landing) {
+  --trainer-paper: #15271f;
+  --trainer-ink: #f5f3ea;
+  --trainer-muted: #c6d6ca;
+  --trainer-line: #4a6558;
+  --trainer-card: #20372c;
+  --trainer-action: #aed5ba;
+  --trainer-action-hover: #c6e6d0;
+  --trainer-action-ink: #15271f;
+  --trainer-soft: #304a3c;
+}
+body[data-app="coach"] .coach-landing :is(.coach-landing-hero,.coach-landing-start) {
+  background: var(--trainer-card);
+  color: var(--trainer-ink);
+}
+body[data-app="coach"] .coach-landing-copy h1 em { color: var(--trainer-action); }
+body[data-app="coach"] :is(.coach-site-nav,.coach-landing) .button {
+  background: var(--trainer-soft);
+  border-color: var(--trainer-line);
+  color: var(--trainer-ink);
+}
+body[data-app="coach"] :is(.coach-site-nav,.coach-landing) .button.primary {
+  background: var(--trainer-action);
+  border-color: var(--trainer-action);
+  color: var(--trainer-action-ink);
+}
+body[data-app="coach"] :is(.coach-site-nav,.coach-landing) .button.primary:hover {
+  background: var(--trainer-action-hover);
+  filter: none;
+}
+
+.coach-site-brand img { flex: none; border-radius: 12px; }
+.coach-site-nav > a.button { border-radius: 999px; }
+.coach-site-nav > .coach-site-theme {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--trainer-card);
+  border-color: var(--trainer-line);
+  color: var(--trainer-ink);
+  font-size: 23px;
+}
+@media (max-width: 520px) {
+  .coach-site-nav { grid-template-columns: 48px auto minmax(0,1fr); }
+  .coach-site-nav > a { padding-inline: 10px; }
+}
+
+.coach-public-page > main {
+  padding-inline: clamp(12px, 4vw, 36px);
+}
+.coach-public-page .coach-landing {
+  gap: clamp(28px, 5vw, 64px);
+}
+.coach-public-page main .coach-landing-hero {
+  padding: 0;
+  gap: 0;
+  border-radius: 24px;
+}
+.coach-public-page main .coach-landing-hero > img {
+  height: 100%;
+  aspect-ratio: auto;
+}
+.coach-public-page .coach-landing-copy {
+  padding: clamp(24px, 5vw, 64px);
+}
+.coach-public-page .coach-landing-steps {
+  gap: 12px;
+}
+.coach-public-page .coach-landing-steps li {
+  padding: clamp(16px, 2.5vw, 24px);
+  border: 1px solid var(--trainer-line);
+  border-radius: 16px;
+  background: var(--trainer-card);
+}
+.coach-public-page .coach-landing-steps li::before { content: none; }
+.coach-public-page .coach-landing-faq {
+  padding: clamp(16px, 4vw, 32px);
+  border: 1px solid var(--trainer-line);
+  border-radius: 20px;
+  background: var(--trainer-card);
+}
+@media (max-width: 720px) {
+  .coach-public-page main .coach-landing-hero > img {
+    grid-row: auto;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+  }
+  .coach-public-page .coach-landing-steps { grid-template-columns: minmax(0, 1fr); }
+}
+
+.coach-public-page .coach-landing-hero {
+  box-shadow: 0 14px 42px rgb(18 53 39 / 9%);
+}
+.coach-public-page .coach-landing-copy {
+  background: radial-gradient(ellipse at top left, var(--trainer-soft), transparent 75%), var(--trainer-card);
+}
+.coach-public-page .coach-landing-copy h1 {
+  font-size: clamp(2rem, 4.6vw, 4rem);
+  line-height: 1.08;
+}
+.coach-public-page .coach-landing-start {
+  background: var(--trainer-soft);
+}
+.coach-public-page :is(.coach-landing, .coach-site-nav) .button {
+  border-radius: 999px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .coach-public-page :is(.button, .coach-site-theme) {
+    transition: background-color 180ms ease, border-color 180ms ease,
+      box-shadow 220ms cubic-bezier(.2, 0, 0, 1), transform 240ms cubic-bezier(.2, 0, 0, 1);
+  }
+  .coach-public-page :is(.button, .coach-site-theme):active { transform: scale(.985); }
+}
+@media (hover: hover) {
+  .coach-public-page .button:hover { box-shadow: 0 4px 14px rgb(18 53 39 / 16%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coach-public-page :is(.button, .coach-site-theme, .coach-landing-faq summary)::after,
+  .coach-public-page :is(.button, .coach-site-theme) { transition: none; }
+  .coach-public-page :is(.button, .coach-site-theme):active { transform: none; }
+}
+
+.coach-public-page .coach-section-nav {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  width: min(100%, 550px);
+  margin-inline: auto;
+  margin-bottom: calc(-1 * clamp(12px, 2.5vw, 36px));
+  padding: 5px;
+  border: 1px solid var(--trainer-line);
+  border-radius: 18px;
+  background: var(--trainer-card);
+}
+.coach-public-page :is(.coach-section-nav,.coach-public-footer) a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--trainer-action);
+  font-weight: 750;
+  text-underline-offset: 4px;
+}
+.coach-public-page .coach-section-nav a {
+  justify-content: center;
+  padding: 6px;
+  border-radius: 12px;
+  font-size: clamp(.8rem, 2.4vw, .95rem);
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+}
+.coach-public-page .coach-section-nav a:is(:hover,:focus-visible),
+.coach-public-page:has(#coach-landing-steps:target) a[href="#coach-landing-steps"],
+.coach-public-page:has(#coach-landing-tools:target) a[href="#coach-landing-tools"],
+.coach-public-page:has(#coach-landing-faq:target) a[href="#coach-landing-faq"] {
+  background: var(--trainer-soft);
+}
+.coach-public-page .coach-section-nav a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+.coach-public-page .coach-landing [id] { scroll-margin-block-start: 24px; }
+.coach-public-page .coach-landing-bottom {
+  grid-template-columns: minmax(0, 1fr);
+}
+.coach-public-footer {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding: 12px clamp(12px, 4vw, 36px);
+  border-top: 1px solid var(--trainer-line);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.coach-public-page) { scroll-behavior: smooth; }
+  html:has(.coach-public-page)::view-transition-old(root),
+  html:has(.coach-public-page)::view-transition-new(root) {
+    animation-duration: 360ms;
+    animation-timing-function: cubic-bezier(.22, .61, .36, 1);
+  }
+  .coach-section-nav a {
+    transition: background-color 220ms ease, transform 240ms cubic-bezier(.2, 0, 0, 1);
+  }
+  .coach-section-nav a:active {
+    background: var(--trainer-soft);
+    transform: scale(.985);
+  }
+}
+
+@media (max-width: 520px) {
+  .coach-public-page .coach-section-nav {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    width: 100%;
+    margin-bottom: 0;
+    padding: 4px 8px;
+  }
+  .coach-public-page .coach-section-nav a {
+    justify-content: space-between;
+    min-height: 48px;
+    padding: 8px 12px;
+    font-size: .9375rem;
+    text-align: start;
+  }
+  .coach-public-page .coach-section-nav a + a {
+    border-top: 1px solid var(--trainer-line);
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+  }
+  .coach-public-page .coach-section-nav a::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    margin-inline-end: 4px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+}
+
+.svoy-public-main .athlete-section-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  margin: clamp(16px, 3vw, 28px) auto;
+  padding: 5px;
+  border: 1px solid var(--landing-stroke);
+  border-radius: 18px;
+  background: var(--landing-glass);
+}
+.svoy-public-main .athlete-section-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  color: inherit;
+  font-weight: 750;
+  text-decoration: none;
+}
+.svoy-public-main .athlete-section-nav a:is(:hover,:focus-visible) {
+  background: var(--landing-accent-glass);
+}
+.svoy-public-main :is(#sports,#how,#faq) { scroll-margin-top: 20px; }
+.svoy-public-main .faq summary { min-height: 44px; cursor: pointer; align-content: center; }
+@media (max-width: 520px) {
+  .svoy-public-main .athlete-section-nav { display: grid; width: 100%; }
+  .svoy-public-main .athlete-section-nav a { justify-content: space-between; }
+  .svoy-public-main .athlete-section-nav a + a { border-top: 1px solid var(--landing-stroke); }
+  .svoy-public-main .athlete-section-nav a::after { content: "↓"; }
+  body:not([data-workspace="account"]):has(.svoy-public-main) > header #nav { flex-wrap: wrap; }
+}
+
+.svoy-public-main .landing-page {
+  display: grid;
+  gap: var(--section-gap, 32px);
+}
+.svoy-public-main .landing-page > :is(.hero,.section,.athlete-section-nav,.footer) {
+  margin-block: 0;
+}
+.svoy-public-main #sports .section-top .btn { min-height: 44px; }
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.svoy-public-main)::view-transition-old(root),
+  html:has(.svoy-public-main)::view-transition-new(root) {
+    animation-duration: 340ms;
+    animation-timing-function: cubic-bezier(.22,.61,.36,1);
+  }
+  .svoy-public-main :is(.athlete-section-nav a,.btn) {
+    transition: background-color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
+  }
+  .svoy-public-main :is(.athlete-section-nav a,.btn):active { transform: scale(.985); }
+}
+
+@media (max-width: 360px) {
+  body:not([data-workspace="account"]):has(.svoy-public-main) > header > div {
+    grid-template-columns: minmax(0,1fr) auto;
+  }
+  body:not([data-workspace="account"]):has(.svoy-public-main) > header #nav {
+    grid-column: 1 / -1;
+  }
+}
+
+body:not([data-workspace="account"]) #view > .athlete-sport-picker {
+  width: min(100%, 680px);
+  margin-inline: auto;
+  padding: clamp(14px, 3vw, 24px);
+  background: #fff;
+  border: 1px solid #dce5f3;
+  border-radius: 24px;
+  color: #14223b;
+}
+:root[data-landing-theme="dark"] body:not([data-workspace="account"]) #view > .athlete-sport-picker {
+  background: #22262d;
+  border-color: #434b57;
+  color: #f1f3f6;
+}
+body:not([data-workspace="account"]) .athlete-sport-picker .location-tools {
+  padding-block: 8px;
+}
+
+:root[data-landing-theme="dark"] body:not([data-workspace="account"]):has(.athlete-sport-picker) {
+  color-scheme: dark;
+  background: #171a1f;
+  color: #f1f3f6;
+}
+:root[data-landing-theme="dark"] body:not([data-workspace="account"]):has(.athlete-sport-picker) > header {
+  background: #22262d;
+  border-color: #434b57;
+}
+:root[data-landing-theme="dark"] body:not([data-workspace="account"]) .athlete-sport-picker :is(input,button:not(.primary):not([aria-pressed="true"]),.button:not(.primary)) {
+  background: #2b3039;
+  border-color: #434b57;
+  color: #f1f3f6;
+}
+
+/* Athlete navigation drawer on both the landing and account pages. */
+body:not([data-app="coach"]) .athlete-drawer {
+  --drawer-bg: #fff;
+  --drawer-text: #192638;
+  --drawer-muted: #52657c;
+  --drawer-border: #dce4ee;
+  --drawer-hover: #edf3fd;
+  --drawer-accent: #174bb7;
+  width: min(360px, calc(100% - 16px));
+  max-width: calc(100% - 16px);
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: var(--drawer-bg);
+  color: var(--drawer-text);
+  border: 1px solid var(--drawer-border);
+}
+:root[data-landing-theme="dark"] body:not([data-app="coach"]) .athlete-drawer {
+  --drawer-bg: #22262d;
+  --drawer-text: #f1f3f6;
+  --drawer-muted: #b9c2cf;
+  --drawer-border: #434b57;
+  --drawer-hover: #303b50;
+  --drawer-accent: #b0c8ff;
+  color-scheme: dark;
+}
+body:not([data-app="coach"]) .athlete-drawer > .drawer-header {
+  flex: none;
+  background: var(--drawer-bg);
+  color: var(--drawer-text);
+  border-color: var(--drawer-border);
+}
+body:not([data-app="coach"]) .athlete-drawer .drawer-header strong {
+  font-size: 1.25rem;
+  font-weight: 750;
+  letter-spacing: -.025em;
+}
+body:not([data-app="coach"]) .athlete-drawer [data-close-menu] {
+  background: var(--drawer-hover);
+  border-color: transparent;
+  color: var(--drawer-text);
+}
+body:not([data-app="coach"]) .athlete-drawer .drawer-links > :is(a,button) {
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--drawer-text);
+  font-size: .9375rem;
+  font-weight: 620;
+  line-height: 1.35;
+}
+body:not([data-app="coach"]) .athlete-drawer .drawer-links .drawer-icon {
+  color: var(--drawer-muted);
+}
+body:not([data-app="coach"]) .athlete-drawer .drawer-links > :is(a,button):is(:hover,:focus-visible,[aria-current="page"]) {
+  background: var(--drawer-hover);
+  color: var(--drawer-accent);
+}
+
+
+@media (max-width: 480px) {
+  body:not([data-app="coach"]) .athlete-drawer {
+    width: min(360px, calc(100% - 24px));
+    max-width: calc(100% - 24px);
+    max-height: 100dvh;
+    border-radius: 20px 0 0 20px;
+  }
+}
+
+body:not([data-app="coach"]) .athlete-drawer .drawer-links {
+  gap: 4px;
+  overscroll-behavior: contain;
+}
+body:not([data-app="coach"]) .athlete-drawer .drawer-links > :is(a,button) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+body:not([data-app="coach"]) .athlete-drawer .drawer-links > :is(a,button) > svg {
+  inline-size: 22px;
+  block-size: 22px;
+  flex: 0 0 22px;
+}
+body:not([data-app="coach"]) .athlete-drawer [data-close-menu] > svg {
+  inline-size: 20px;
+  block-size: 20px;
+}
+body[data-workspace="account"]:not([data-app]) .workspace-dock a {
+  min-height: 52px;
+  grid-template-rows: 22px auto;
+  gap: 4px;
+}
+body[data-workspace="account"]:not([data-app]) .workspace-dock a > svg {
+  inline-size: 22px;
+  block-size: 22px;
+}
+@media (max-width: 480px) {
+  body:not([data-app="coach"]) .athlete-drawer .drawer-links > :is(a,button) {
+    min-height: 52px;
+  }
 }

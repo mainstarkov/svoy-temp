@@ -6,14 +6,24 @@
 <title>Свой темп · Тренерам</title>
 <link rel="stylesheet" href="./style.css">
 <link rel="stylesheet" href="./landing.css">
+<script defer src="/coach-landing-theme.js"></script>
 </head>
-<body data-app="coach">
-<header><div><a href="./">Свой темп</a></div></header>
+<body class="coach-public-page" data-app="coach">
+<header>
+  <div class="coach-site-header">
+    <a class="coach-site-brand" href="/" aria-label="Свой темп · Главная для спортсменов"><img src="/app-icon-192.png" width="44" height="44" alt="">Свой темп</a>
+    <nav class="coach-site-nav" aria-label="Разделы сайта">
+      <button class="coach-site-theme" type="button" aria-label="Тёмная тема" aria-pressed="false" hidden>☾</button>
+      <a class="button" href="https://coach.svtp.duckdns.org/auth/start">Войти</a>
+      <a class="button primary" href="https://coach.svtp.duckdns.org/auth/start?mode=register">Регистрация</a>
+    </nav>
+  </div>
+</header>
 <main><div class="coach-landing">
     <section class="coach-landing-hero" aria-labelledby="coach-landing-title">
       <div class="coach-landing-copy">
-        <h1 id="coach-landing-title">Ваши тренировки.<br><em>Ваши условия.</em></h1>
-        <p>Спортсмены находят вас по виду спорта и метро. Вы согласовываете время и стоимость занятия в кабинете.</p>
+        <h1 id="coach-landing-title">Находите спортсменов<br><em>в своём районе</em></h1>
+        <p>Укажите вид спорта и станцию метро. Договаривайтесь о времени и цене тренировки прямо в чате.</p>
         <div class="coach-landing-actions">
           <a href="https://coach.svtp.duckdns.org/auth/start?mode=register" class="button primary">Создать анкету</a>
           <a href="https://coach.svtp.duckdns.org/auth/start" class="button">Войти в кабинет</a>
@@ -21,8 +31,13 @@
       </div>
       <img src="./coach-landing-strength.webp" alt="Тренер помогает спортсменке выполнить жим ногами" fetchpriority="high">
     </section>
+    <nav class="coach-section-nav" aria-label="На этой странице">
+      <a href="#coach-landing-steps">Как начать</a>
+      <a href="#coach-landing-tools">Кабинет тренера</a>
+      <a href="#coach-landing-faq">Частые вопросы</a>
+    </nav>
     <section class="coach-landing-process" aria-labelledby="coach-landing-steps">
-      <h2 id="coach-landing-steps">Как начать</h2>
+      <h2 id="coach-landing-steps">От анкеты до первой тренировки</h2>
       <ol class="coach-landing-steps">
         <li><h3>Заполните анкету</h3><p>Добавьте фото, специализацию, стоимость занятия и станцию метро.</p></li>
         <li><h3>Отправьте на проверку</h3><p>После одобрения анкета появится в поиске у спортсменов.</p></li>
@@ -30,7 +45,6 @@
       </ol>
     </section>
     <section class="coach-landing-bottom" aria-labelledby="coach-landing-tools">
-      <img src="./coach-landing-session.webp" width="840" height="560" alt="Тренер объясняет технику упражнения на гребном тренажёре" loading="lazy" decoding="async">
       <div>
         <h2 id="coach-landing-tools">Что есть в кабинете</h2>
         <dl class="coach-landing-tools">
@@ -55,5 +69,9 @@
       <a class="button primary" href="https://coach.svtp.duckdns.org/auth/start?mode=register">Создать анкету</a>
     </section>
   </div></main>
+<footer class="coach-public-footer">
+  <a href="/">Сайт для спортсменов</a>
+  <a href="https://coach.svtp.duckdns.org/auth/start">Войти в кабинет</a>
+</footer>
 </body>
 </html>

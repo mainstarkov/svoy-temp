@@ -263,7 +263,7 @@ func loadApp(siteDir, stateFile string) (*App, error) {
 		}
 		seed := env("SVOY_DEMO_SEED", filepath.Join(siteDir, "migrations", "demo_profiles.json"))
 		if err = a.store.seedStations(siteDir); err == nil && seed != "off" {
-			err = a.store.seedDemos(seed)
+			err = a.store.seedDemos(seed, os.Getenv("SVOY_DEMO_SEED") == "")
 		}
 		if err == nil {
 			err = a.store.seedSports(filepath.Join(siteDir, "migrations", "sport_types.json"))
@@ -435,8 +435,12 @@ func (a *App) proxyAccount(c *Request) {
 }
 
 var assetTypes = map[string]string{
-	"download/app.apk": "application/vnd.android.package-archive",
-	"index.html":       "text/html", "app.js": "text/javascript", "style.css": "text/css", "landing.css": "text/css", "metro.json": "application/json",
+	"athlete-auth.js": "text/javascript", "athlete-auth.css": "text/css",
+	"download/app.apk":            "application/vnd.android.package-archive",
+	"coach-landing-theme.js":      "text/javascript",
+	"coach-landing.html":          "text/html; charset=utf-8",
+	"coach-landing-strength.webp": "image/webp", "coach-landing-session.webp": "image/webp", "svoy-landing-training.webp": "image/webp",
+	"index.html": "text/html", "app.js": "text/javascript", "style.css": "text/css", "landing.css": "text/css", "metro.json": "application/json",
 	"line-hero.jpg": "image/jpeg", "training-hero.jpg": "image/jpeg", "push-worker.js": "text/javascript",
 	"manifest.webmanifest": "application/manifest+json", "favicon.ico": "image/x-icon", "chat-notification.mp3": "audio/mpeg",
 	"athlete-avatar.webp": "image/webp", "athlete-avatar-still.webp": "image/webp", "support-icon.webp": "image/webp",
@@ -523,6 +527,11 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write(bytes.Replace(html, []byte("<body>"), []byte(tag), 1))
+		return
+	}
+	if r.Method == "GET" && c.Path == "/account" && !coach && r.URL.Query().Has("aspart") {
+		w.Header().Set("Cache-Control", "no-store")
+		http.ServeFile(w, r, filepath.Join(a.siteDir, "athlete-auth.html"))
 		return
 	}
 	if c.Path == "/account" || strings.HasPrefix(c.Path, "/assets/") || strings.HasPrefix(c.Path, "/api/auth/") || strings.HasPrefix(c.Path, "/api/account/") {

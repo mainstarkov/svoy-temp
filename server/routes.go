@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -281,7 +282,8 @@ func (a *App) state(c *Request) {
 	if incompleteCoach(allowedUser) {
 		allowedUser = nil
 	}
-	c.json(M{"user": a.publicUser(c.User), "isAdmin": c.Admin, "ownCoach": ownCoach, "review": review, "coachStats": stats,
+	apk, apkErr := os.Stat(filepath.Join(a.siteDir, "download", "app.apk"))
+	c.json(M{"androidAvailable": apkErr == nil && apk.Mode().IsRegular(), "user": a.publicUser(c.User), "isAdmin": c.Admin, "ownCoach": ownCoach, "review": review, "coachStats": stats,
 		"pushKey": pushKey, "account": account, "yandexMapsKey": mapsKey, "googleMapsEmbedKey": os.Getenv("GOOGLE_MAPS_EMBED_KEY"), "coaches": a.catalog(), "landingStats": a.landingStats(), "sportTypes": a.sportTypes(), "bookings": bookings, "trainingRequests": a.visibleRequests(allowedUser)}, 200)
 }
 func (a *App) profileImage(c *Request) {
