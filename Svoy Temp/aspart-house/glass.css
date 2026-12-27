@@ -1,0 +1,163 @@
+/* Running lanes over a light sky. All surfaces have a solid fallback. */
+html:root body:not([data-admin-site]):not([data-admin-profile]){
+  --pin-ink:#087344;--haze:#eaf3ff;--dawn:#ffbb8b91;--tide:#68e0d194;--iris:#a098ff78;
+  --sheet:#fafffff0;--rim:#ffffffcf;--deep:#13284a;--sub:#405775;--lane:#ffffff8a;--lift:#253b701a;
+  --field-glass:#ffffffa8;--accent-glass:#007369;
+  background:var(--haze)!important;
+}
+html:root:is([data-theme=dark],[data-landing-theme=dark]) body:not([data-admin-site]):not([data-admin-profile]){
+  --pin-ink:#84efb0;--haze:#0b152d;--dawn:#fc895f42;--tide:#16787e91;--iris:#544aae93;
+  --sheet:#13223af5;--rim:#c4e3ff38;--deep:#f6f9ff;--sub:#c0d0e7;--lane:#b1daff20;--lift:#0003;
+  --field-glass:#08173599;--accent-glass:#72edce;
+}
+@supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){
+  html:root body:not([data-admin-site]):not([data-admin-profile]){--sheet:#f9fcffb8}
+  html:root:is([data-theme=dark],[data-landing-theme=dark]) body:not([data-admin-site]):not([data-admin-profile]){--sheet:#12213dc9}
+}
+html:root body:not([data-admin-site]):not([data-admin-profile])::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
+  background:
+    repeating-radial-gradient(ellipse 75% 88% at -10% 112%,transparent 0 57%,var(--lane) 57.1% 57.24%,transparent 57.36% 60%,var(--lane) 60.1% 60.24%,transparent 60.38% 63%,var(--lane) 63.1% 63.24%,transparent 63.4% 100%),
+    radial-gradient(ellipse 60% 65% at 92% 10%,var(--iris),transparent),
+    radial-gradient(ellipse 43% 70% at 0% 40%,var(--tide),transparent),
+    radial-gradient(ellipse 62% 65% at 85% 104%,var(--dawn),transparent),var(--haze)!important;
+}
+html:root body:not([data-admin-site]):not([data-admin-profile]) :is(main>section[aria-labelledby=auth-title],#view .search-wizard,#view .search-panel,#view .app-home-card,#view .workspace-settings>article,#view .dashboard-head,#view .request-grid>article,#view .catalog-grid>article,#view .tempo-faq details,#view .coach-step),
+html:root body:not([data-admin-site]):not([data-admin-profile])>header{
+  background:var(--sheet)!important;
+  border-color:var(--rim)!important;
+  box-shadow:inset 0 1px var(--rim),0 12px 40px var(--lift)!important;
+  -webkit-backdrop-filter:blur(21px) saturate(130%);backdrop-filter:blur(21px) saturate(130%);
+  color:var(--deep)!important;
+}
+html:root body:not([data-admin-site]) #view .app-home .today-link,
+html:root body.auth-page .auth-welcome{
+  background:radial-gradient(ellipse at 86% 100%,#1b968f,transparent 58%),linear-gradient(112deg,#11284e 18%,#434083)!important;
+  border:1px solid #ffffff50;box-shadow:0 10px 24px #172f651a;
+}
+html:root body.auth-page{
+  --muted:var(--sub);--ink:var(--deep);--field:var(--field-glass);--card:var(--sheet);--action:var(--accent-glass);
+}
+html:root body.auth-page main section{border-radius:30px}
+html:root body.auth-page main section #auth-title::before{display:none}
+html:root body.auth-page main section #description{color:var(--sub);font-weight:550;line-height:1.55}
+html:root body.auth-page main section :is(.primary,#options button:first-child),
+html:root body:not([data-admin-site]) #view :is(.coach-step-actions,.search-wizard) .primary{
+  background:linear-gradient(105deg,#ff994d,#ffb66c)!important;color:#13274a!important;
+  border:1px solid #ffc695!important;box-shadow:0 6px 16px #f07b2524;border-radius:16px;
+}
+html:root body.auth-page main section :is(a.switch,a.back,#auth-modes a){color:var(--deep)}
+html:root body.auth-page #auth-modes{background:var(--field-glass);border:1px solid var(--rim)}
+html:root body.auth-page #auth-modes a[aria-current]{background:#162e57!important;color:white!important}
+#stages{display:flex;gap:8px;margin:6px 0 16px}
+#stages span{min-width:0;flex:1;font-size:clamp(.7rem,3vw,.83rem);font-weight:800;color:var(--sub)}
+#stages span::after{content:'';display:block;margin-top:6px;height:5px;border-radius:4px;background:#8597b449}
+#stages .passed::after{background:#1bbaa5}
+#stages [aria-current]::after{background:#ff953f}
+#stages [aria-current]{color:var(--deep)}
+#view .coach-progress,html:root body[data-workspace] #view .search-step-heading{
+  display:flex;align-items:center;gap:14px;padding:8px;border-radius:20px;
+  background:linear-gradient(110deg,#142e56,#265578 66%,#16746e);color:white;
+}
+#view .coach-progress{padding:16px;margin-bottom:14px}
+#view .coach-progress span{white-space:nowrap;color:white}
+#view .coach-progress progress{accent-color:#ffaa5d;width:100%;height:9px;border:none;border-radius:8px;overflow:hidden}
+#view .coach-progress progress::-webkit-progress-bar{background:#fff3}
+#view .coach-progress progress::-webkit-progress-value{background:#ffaa5d;border-radius:6px}
+html:root body[data-workspace] #view .search-step-heading .search-step-label{color:white!important;background:#ffffff1a!important;border-radius:14px;padding:8px 14px;margin:0 0 0 auto}
+#factor,#options,#number,#number fieldset,#pairing{display:grid;gap:12px;min-width:0}
+#options:empty{display:none}
+#number fieldset{margin:0;padding:8px 0;border:none;gap:2px}
+#number fieldset label{display:flex;gap:10px;align-items:center;min-height:44px}
+#number fieldset input{width:20px;min-height:20px;height:20px;accent-color:var(--accent-glass)}
+#factor :is(button,a){font:inherit;font-weight:750;min-height:46px;color:var(--deep)}
+#factor #restart{border:none;background:none;box-shadow:none}
+#factor :is(#dial,#pairing){text-align:center}
+#factor #dial{font-size:1.45rem;color:var(--accent-glass)}
+#pairing strong{font:600 1rem/1.5 monospace;overflow-wrap:anywhere;user-select:all}
+#pairing img,#phone-image{width:min(100%,240px);margin:auto;border-radius:14px}
+#pairing img{width:min(100%,200px)}
+html:root body.auth-page main section form :is(label,.pin){min-width:0}
+.pin{display:flex;position:relative;gap:clamp(4px,1.3vw,9px);margin:7px 0}
+html:root body.auth-page main section .pin input{
+  position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:text;z-index:1;font-size:18px;
+}
+.pin i{
+  display:grid;place-items:center;flex:1;aspect-ratio:1;min-height:42px;
+  background:var(--field-glass);border:1px solid #739ac570;border-radius:13px;
+  color:var(--pin-ink);font:800 clamp(1.25rem,5vw,1.6rem)/1.1 Manrope,system-ui,sans-serif;
+}
+.pin:focus-within i.next,.pin:focus-within:has(input:valid) i:last-child{outline:2px solid var(--accent-glass);outline-offset:-1px}
+#factor [hidden],#number [hidden],#factor[hidden]{display:none!important}
+@media (prefers-reduced-motion:no-preference){
+ .pin i:not(:empty){animation:entered .16s ease-out}
+ @keyframes entered{from{transform:translateY(3px);opacity:.5}}
+}
+
+.pin:has(input[aria-invalid=true]) i{border-color:#e1574d;color:#b8382d}
+html[data-theme=dark] .pin:has(input[aria-invalid=true]) i{color:#ffb1a6}
+html:root body.auth-page #factor #number fieldset label:has(input:checked){color:var(--accent-glass)}
+/* Use the sports photos declared by each page. */
+html:root body:not([data-admin-site]) :is(.tempo-home .tempo-cover,.coach-entry,.athlete-home-hero)>img{
+  content:normal;object-position:center 38%;
+}
+html:root body.coach-studio .coach-entry-copy{
+  background:radial-gradient(ellipse at 10% 110%,#137672,transparent 58%),linear-gradient(135deg,#10264f,#283466);
+}
+html:root body.coach-studio .coach-entry-actions a:first-child{
+  color:#11254a;background:#ffab64;border-color:#ffc088;
+}
+html:root body.coach-studio .coach-entry p{color:#dbeaff}
+html:root body.coach-studio .coach-entry .coach-entry-label{color:#94f3d9}
+html:root body.coach-studio :is(.coach-entry-features article,.coach-landing-faq details),
+html:root body:not([data-admin-site]) #view .tempo-home details{
+  background:var(--sheet)!important;color:var(--deep)!important;
+  border:1px solid var(--rim);box-shadow:0 12px 30px var(--lift);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+}
+html:root body.coach-studio .coach-entry-features article p{color:var(--sub)}
+
+/* Android access flow */
+html:root body.auth-page main>section {
+  --edge:clamp(18px,5vw,32px);padding:0 var(--edge) 26px;overflow:hidden;
+  background:var(--card);box-shadow:0 20px 60px #10274929;
+}
+.auth-page .access-bar,.auth-page .intro-scene{margin-inline:calc(-1 * var(--edge))}
+.access-bar{display:flex;align-items:center;background:#143568;color:white;padding:6px}
+.access-bar :is(#access-back,a){display:grid;place-items:center;background:none;border:none;color:white;width:44px;height:44px;padding:0;text-decoration:none;font-size:26px}
+#access-back:disabled{visibility:hidden}
+.access-bar #stages{flex:1;margin:0;justify-content:center;gap:18px;font-weight:800}
+.access-bar #stages span{position:relative;display:grid;place-items:center;flex:0 0 30px;height:30px;border-radius:50%;color:white;background:#294c78;border:1px solid #7898bc;font-size:14px}
+.access-bar #stages span::after{display:none}
+.access-bar #stages span+span::before{content:"";position:absolute;right:100%;width:20px;height:2px;background:#557599}
+.access-bar #stages span.passed{background:#61dfbd;color:#102747;border-color:transparent}
+.access-bar #stages span[aria-current]{background:#ff913f;color:#102747;border-color:transparent}
+
+.access-bar #stages .passed+span::before{background:#61dfbd!important}
+.auth-page .intro-scene{display:flex;align-items:center;min-height:195px;padding:24px var(--edge);background:linear-gradient(#14356877,#14356805),url(/winter-valley.webp) center/cover}
+html:root body.auth-page main section .intro-scene #description{flex:1;margin:0;color:#102747;background:white;border-radius:18px;font-size:15px;font-weight:700;line-height:1.42}
+html:root body.auth-page .intro-scene #description::before{color:#ae430a}
+.intro-scene::after{content:"";flex:0 0 31%;aspect-ratio:1;background:url(/fox-team.webp) left center/400% 100% no-repeat}
+[data-access="2"] .intro-scene::after{background-position:33.333% center}
+[data-access="3"] .intro-scene::after{background-position:66.667% center}
+[data-access="4"] .intro-scene::after{background-position:right center}
+html:root body.auth-page main section #auth-title{font-size:clamp(21px,5vw,26px);margin:22px 0 16px;line-height:1.2;padding:0;background:none;color:var(--ink)}
+html:root body.auth-page #auth-modes:not([hidden]){display:block;margin:14px 0 0;border:none;background:none;padding:0}
+html:root body.auth-page #auth-modes a:not([hidden]){display:flex;align-items:center;justify-content:center;background:#deecff;color:#143568;min-height:50px;border-radius:15px}
+.auth-page [hidden]{display:none!important}
+html:root body.auth-page main section :is(#switch-mode,.primary){display:flex;justify-content:center;align-items:center;min-height:52px;background:#ff913f!important;color:#102747!important;font-weight:800;border-radius:15px;text-decoration:none}
+@media(max-width:540px){
+html:root body.auth-page header{display:none}
+html:root body.auth-page main{padding:0}
+html:root body.auth-page main>section{min-height:100dvh;width:100%;border:0;border-radius:0;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:no-preference){.intro-scene::after{animation:welcome-fox .4s ease-out}}
+
+.access-bar #auth-theme{background:transparent;color:white;border:0;margin:0}
+.access-bar #access-back:disabled{display:none}
+.access-bar:has(#access-back:not(:disabled)) #auth-theme{display:none}
+@media(min-width:541px){.access-bar #access-back:disabled{display:block}}
+@media(max-width:350px){.access-bar #stages{gap:12px}.access-bar #stages span+span::before{width:14px}}
+html:root body.auth-page main section #auth-modes[hidden],
+html:root body.auth-page main section #switch-mode[hidden],
+html:root body.auth-page main section .primary[hidden]{display:none!important}

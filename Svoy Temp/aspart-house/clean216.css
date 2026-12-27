@@ -1,0 +1,27 @@
+/* Public catalogue */
+:root:not([data-theme=dark],[data-landing-theme=dark]) body:not([data-admin-site]):has(.tempo-home,.search-wizard) {background:#f4f8fc!important}
+body .tempo-home:not(.trainer-home){padding-top:clamp(14px,2vw,28px);gap:clamp(26px,4vw,54px)}
+body:not([data-admin-site]) .tempo-home:not(.trainer-home) .tempo-cover>img{content:url(/alpine216.webp)}
+body .tempo-home:not(.trainer-home) .tempo-cover{box-shadow:0 10px 28px #10254c12}
+.tempo-home:not(.trainer-home) .tempo-intro{padding:clamp(32px,3.7vw,52px)}
+.tempo-home .tempo-intro #main-title{letter-spacing:-.043em;font-size:clamp(42px,4.7vw,66px);margin:16px 0}
+.tempo-home .tempo-intro p{line-height:1.5;margin-bottom:22px;text-wrap:pretty}
+body .tempo-home .quick-sport :is(select,.tempo-action){min-height:50px;border-radius:14px;font-size:16px;box-shadow:none}
+body .tempo-home .tempo-intro .fox-link{background:transparent;color:#fff;border:0;padding:0;box-shadow:none;font-size:15px;margin-top:12px}
+body .tempo-home .tempo-head{align-items:center;gap:8px;margin-bottom:16px}
+body .tempo-home h2{letter-spacing:-.035em;font-size:clamp(24px,2.6vw,36px)}
+body .search-wizard .sport-options button{min-height:48px;border-radius:13px;line-height:1.22;overflow-wrap:anywhere}
+body .search-wizard .sport-options{gap:9px}
+body .search-wizard .sport-group{font-weight:700;margin:10px 0 3px}
+body :is(.search-wizard,.tempo-home) :is(a,button,input,select):focus-visible{outline:3px solid #4287de;outline-offset:2px}
+@media(max-width:720px){
+body .tempo-home:not(.trainer-home) .tempo-intro{padding:43% clamp(16px,5vw,26px) 14px}
+body .tempo-home:not(.trainer-home) .tempo-cover:before{background:linear-gradient(0deg,#10254c 2%,#10254cda 22%,transparent 49%)}
+body .tempo-home .tempo-intro #main-title{font-size:clamp(30px,9vw,46px);margin:10px 0}
+body .tempo-home .tempo-intro p{margin-bottom:16px}
+body .tempo-home .tempo-head{flex-flow:row wrap;margin-bottom:12px}
+body .tempo-home .tempo-head a{font-size:14px;min-height:36px}
+body .tempo-home .tempo-intro .fox-link{margin-top:6px}
+}
+#view .tempo-home:not(.trainer-home) .tempo-intro a.fox-link{background:#ffffff18!important;color:white!important;border-radius:12px;padding:3px 12px}
+@media(max-width:720px){body .tempo-home:not(.trainer-home) .tempo-intro{padding-top:49%}}

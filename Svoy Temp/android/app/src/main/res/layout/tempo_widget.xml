@@ -1,0 +1,19 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ViewFlipper android:id="@+id/tw_pages" android:layout_width="match_parent" android:layout_height="match_parent" android:autoStart="true" android:flipInterval="15000" android:animateFirstView="false" android:inAnimation="@anim/tempo_in" android:outAnimation="@anim/tempo_out">
+        <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent">
+            <ImageView android:id="@+id/tw_a" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY"/>
+            <ImageView android:id="@+id/tw_prev0" android:layout_width="48dp" android:layout_height="match_parent" android:layout_gravity="left" android:paddingRight="16dp" android:scaleType="centerInside" android:src="@drawable/widget_prev" android:contentDescription="Предыдущая карточка"/>
+            <ImageView android:id="@+id/tw_next0" android:layout_width="48dp" android:layout_height="match_parent" android:layout_gravity="right" android:paddingLeft="16dp" android:scaleType="centerInside" android:src="@drawable/widget_next" android:contentDescription="Следующая карточка"/>
+        </FrameLayout>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent">
+            <ImageView android:id="@+id/tw_b" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY"/>
+            <ImageView android:id="@+id/tw_prev1" android:layout_width="48dp" android:layout_height="match_parent" android:layout_gravity="left" android:paddingRight="16dp" android:scaleType="centerInside" android:src="@drawable/widget_prev" android:contentDescription="Предыдущая карточка"/>
+            <ImageView android:id="@+id/tw_next1" android:layout_width="48dp" android:layout_height="match_parent" android:layout_gravity="right" android:paddingLeft="16dp" android:scaleType="centerInside" android:src="@drawable/widget_next" android:contentDescription="Следующая карточка"/>
+        </FrameLayout>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent">
+            <ImageView android:id="@+id/tw_c" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY"/>
+            <ImageView android:id="@+id/tw_prev2" android:layout_width="48dp" android:layout_height="match_parent" android:layout_gravity="left" android:paddingRight="16dp" android:scaleType="centerInside" android:src="@drawable/widget_prev" android:contentDescription="Предыдущая карточка"/>
+            <ImageView android:id="@+id/tw_next2" android:layout_width="48dp" android:layout_height="match_parent" android:layout_gravity="right" android:paddingLeft="16dp" android:scaleType="centerInside" android:src="@drawable/widget_next" android:contentDescription="Следующая карточка"/>
+        </FrameLayout>
+    </ViewFlipper>
+</FrameLayout>

@@ -1,0 +1,55 @@
+html[data-coach-auth-theme] {
+  --coach-auth-page: #f0f0e8;
+  --coach-auth-card: #fff;
+  --coach-auth-field: #f5f5ef;
+  --coach-auth-text: #181d13;
+  --coach-auth-muted: #4d5747;
+  --coach-auth-border: #bdc5b6;
+  --coach-auth-link: #405125;
+  --coach-auth-action: #d4fa66;
+  --coach-auth-on-action: #172412;
+  background: var(--coach-auth-page);
+}
+html[data-coach-auth-theme="dark"] {
+  color-scheme: dark;
+  --coach-auth-page: #0b0b0b;
+  --coach-auth-card: #171717;
+  --coach-auth-field: #242424;
+  --coach-auth-text: #f5f5f3;
+  --coach-auth-muted: #bfbfba;
+  --coach-auth-border: #494946;
+  --coach-auth-link: #d9ecab;
+}
+html[data-coach-auth-theme] body,
+html[data-coach-auth-theme] #root :is(.bg-auth-white,.overflow-x-clip,header) {
+  background: var(--coach-auth-page);
+  color: var(--coach-auth-text);
+}
+html[data-coach-auth-theme] #root :is(main form > div:first-child,.line-method-panel,.line-provider,[role="dialog"]) {
+  background: var(--coach-auth-card);
+  border-color: var(--coach-auth-border);
+  color: var(--coach-auth-text);
+  border-radius: 12px;
+  box-shadow: none;
+}
+html[data-coach-auth-theme] #root :is(h1,h2,label,[class*="text-[#0F172A]"]) { color: var(--coach-auth-text); }
+html[data-coach-auth-theme] #root :is([class*="text-slate-5"],[class*="text-slate-6"],[class*="text-slate-7"]) { color: var(--coach-auth-muted); }
+html[data-coach-auth-theme] #root input:not([type="hidden"]) {
+  color: var(--coach-auth-text);
+  background: var(--coach-auth-field);
+  border-color: var(--coach-auth-border);
+  border-radius: 8px;
+}
+html[data-coach-auth-theme] #root input::placeholder { color: var(--coach-auth-muted); }
+html[data-coach-auth-theme] #root [class*="text-[#1D5CE8]"] { color: var(--coach-auth-link); }
+html[data-coach-auth-theme] #root [class*="bg-[#1D5CE8]"] {
+  background: var(--coach-auth-action);
+  color: var(--coach-auth-on-action);
+  box-shadow: none;
+}
+html[data-coach-auth-theme] #root header [class*="bg-[#1D5CE8]"] { background: #283920; }
+html[data-coach-auth-theme] #root .line-method-panel .grid { grid-template-columns: minmax(0,1fr); }
+html[data-coach-auth-theme] #root :is(a,button,input):focus-visible {
+  outline: 2px solid var(--coach-auth-link);
+  outline-offset: 2px;
+}
